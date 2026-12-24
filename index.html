@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Escáner">
   <meta name="theme-color" content="#0d1117">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
   <title>Escáner de Seguridad</title>
   <style>
     :root {
@@ -551,6 +554,12 @@
 
     resetToInitialScreen();
     try { history.replaceState({ screen: 'scanner', guard: true }, ''); } catch (e) {}
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
