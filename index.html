@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Escáner">
+  <meta name="apple-mobile-web-app-title" content="Clima">
   <meta name="theme-color" content="#0d1117">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
-  <title>Escáner de Seguridad</title>
+  <title>Clima - Aucayacu</title>
   <style>
     :root {
       --bg-app: #14110f; --bg-surface: #1d1815; --bg-surface-2: #27201c;
@@ -22,26 +22,25 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
     body, html { width: 100%; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; background: var(--bg-app); color: var(--text-main); overflow: hidden; }
     .nav-chip-btn { background: rgba(255,232,214,0.07); border: 1px solid var(--border-subtle); color: var(--text-main); padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    #fake-error-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 18%, rgba(46,196,182,0.14), transparent 48%), linear-gradient(180deg, #0b0f14 0%, #10161d 100%); color: #e6edf3; display: flex; flex-direction: column; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 26px); z-index: 1000; }
+
+    /* Portada de clima en modo oscuro (mismo id y disparador secreto) */
+    #fake-error-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 18%, rgba(245,158,11,0.14), transparent 48%), linear-gradient(180deg, #0b0f14 0%, #10161d 100%); color: #e6edf3; display: flex; flex-direction: column; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 26px); z-index: 1000; }
     .scanner-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .scanner-brand { display: flex; align-items: center; gap: 10px; }
-    #secret-logo-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); background: linear-gradient(145deg, rgba(46,196,182,0.22), rgba(20,30,40,0.85)); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
-    #secret-logo-btn svg { width: 22px; height: 22px; stroke: #5ce1d6; fill: none; stroke-width: 2; pointer-events: none; }
-    .scanner-pill { font-size: 11.5px; color: #7ee787; background: rgba(63,185,80,0.14); border: 1px solid rgba(63,185,80,0.28); padding: 5px 10px; border-radius: 999px; }
+    #secret-logo-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); background: linear-gradient(145deg, rgba(245,158,11,0.22), rgba(20,30,40,0.85)); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+    #secret-logo-btn svg { width: 22px; height: 22px; stroke: #fbbf24; fill: none; stroke-width: 2; pointer-events: none; }
+    .scanner-pill { font-size: 11.5px; color: #7ee787; background: rgba(63,185,80,0.14); border: 1px solid rgba(63,185,80,0.28); padding: 5px 10px; border-radius: 999px; font-weight: 600; }
     .scanner-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-    .radar-ring { position: relative; width: 170px; height: 170px; border-radius: 50%; background: rgba(22,31,41,0.72); border: 1px solid rgba(92,225,214,0.24); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
-    .radar-sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, rgba(92,225,214,0.34) 65deg, transparent 130deg); opacity: 0; pointer-events: none; }
-    .radar-ring.scanning .radar-sweep { opacity: 1; animation: spin 1.6s linear infinite; }
-    .radar-ring.clean { border-color: rgba(126,231,135,0.55); }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .radar-percent { font-size: 36px; font-weight: 700; position: relative; }
-    .radar-status { font-size: 12px; color: #9fb0c0; position: relative; }
-    .progress-track { width: 100%; max-width: 340px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
-    .progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #2ec4b6, #7ee787); transition: width 0.2s; }
-    .scan-log-card { width: 100%; max-width: 360px; background: rgba(18,25,34,0.86); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; text-align: left; font-family: ui-monospace, monospace; font-size: 11.5px; color: #9fb0c0; }
-    .scan-btn { width: 100%; max-width: 340px; padding: 15px 20px; border: none; border-radius: 16px; background: linear-gradient(135deg, #2ec4b6 0%, #1f9d91 100%); color: #071312; font-size: 16px; font-weight: 700; cursor: pointer; }
-    #login-screen { position: fixed; inset: 0; background: var(--bg-app); display: none; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 20px 24px; z-index: 900; }
-    .login-topbar { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 42px; }
+    .weather-hero { width: 170px; height: 170px; border-radius: 50%; background: rgba(22,31,41,0.82); border: 1px solid rgba(251,191,36,0.28); box-shadow: 0 12px 30px rgba(0,0,0,0.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .weather-temp { font-size: 42px; font-weight: 700; color: #f3f4f6; line-height: 1; }
+    .weather-condition { font-size: 13px; color: #9fb0c0; font-weight: 500; }
+    .weather-meta-card { width: 100%; max-width: 360px; background: rgba(18,25,34,0.88); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; text-align: left; font-family: ui-monospace, monospace; font-size: 11.5px; color: #9fb0c0; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+    .scan-btn { width: 100%; max-width: 340px; padding: 15px 20px; border: none; border-radius: 16px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #111827; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+    /* CAMBIO: Fondo negro y canvas animado para la pantalla de login */
+    #login-screen { position: fixed; inset: 0; background: #000000; display: none; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 20px 24px; z-index: 900; overflow: hidden; }
+    #love-bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .login-topbar { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 42px; z-index: 2; }
     .login-center-slot { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; }
     .login-spacer { width: 72px; }
     .icon-btn { background: rgba(255,232,214,0.07); border: 1px solid var(--border-subtle); color: var(--text-main); width: 40px; height: 40px; border-radius: 50%; font-size: 17px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -50,24 +49,56 @@
     .hamburger-item { background: transparent; border: none; color: var(--text-main); padding: 12px 14px; border-radius: 12px; text-align: left; font-size: 14.5px; font-weight: 500; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
     .hamburger-item:active { background: rgba(255,232,214,0.08); }
     .hamburger-item.logout { color: #f6a6a6; }
-    .login-center { flex: 1; display: flex; align-items: center; justify-content: center; }
-    .login-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 30px; padding: 32px 24px; width: 100%; max-width: 350px; text-align: center; }
+    .login-center { flex: 1; display: flex; align-items: center; justify-content: center; z-index: 2; }
+
+    /* AJUSTE 1: Panel blanco transparente con título y subtítulo en blanco */
+    .login-card { background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 30px; padding: 32px 24px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.45); color: #ffffff; }
+    .login-card h2, .login-card p { color: #ffffff !important; }
+
     .role-btn { width: 100%; padding: 14px 18px; margin-top: 12px; border: none; border-radius: 999px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; }
-    .btn-ayber { background: linear-gradient(135deg, #e89266, #d4794f); color: #1a120e; }
-    .btn-brithney { background: linear-gradient(135deg, #f2a2b5, #df859b); color: #211015; }
+    /* AJUSTE 2: Contenedores de ambos nombres con degradado entre gris y blanco */
+    .btn-ayber { background: linear-gradient(135deg, #6e7378 0%, #ffffff 100%); color: #111111; border: 1px solid rgba(255, 255, 255, 0.55); }
+    .btn-brithney { background: linear-gradient(135deg, #6e7378 0%, #ffffff 100%); color: #111111; border: 1px solid rgba(255, 255, 255, 0.55); }
+
     #app-screen { display: none; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); position: relative; }
     .app-header { background: var(--bg-glass); height: 66px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); gap: 8px; }
     .header-left { display: flex; align-items: center; gap: 8px; }
-    #chat-container { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; }
-    .msg { max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 15px; word-break: break-word; }
+    #chat-container { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; background-color: var(--bg-app); background-size: cover; background-position: center; background-repeat: no-repeat; }
+    #chat-container.bg-ayber { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./ayb.png'); }
+    #chat-container.bg-brithney { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./bri.png'); }
+
+    /* Swipe-to-reply en mensajes */
+    .msg-row { position: relative; display: flex; flex-direction: column; width: 100%; touch-action: pan-y; }
+    .msg-row.out { align-items: flex-end; }
+    .msg-row.in { align-items: flex-start; }
+    .reply-swipe-icon { position: absolute; top: 50%; transform: translateY(-50%) scale(0.7); width: 28px; height: 28px; border-radius: 50%; background: rgba(29, 24, 21, 0.85); border: 1px solid var(--border-subtle); color: var(--accent-warm); display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; }
+    .msg-row.in .reply-swipe-icon { left: 4px; }
+    .msg-row.out .reply-swipe-icon { right: 4px; }
+    .msg-row.swiping .reply-swipe-icon { opacity: 1; transform: translateY(-50%) scale(1); }
+
+    .msg { width: fit-content; max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 15px; word-break: break-word; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+    .msg.dragging { transition: none; }
     .msg.out { align-self: flex-end; background: var(--msg-out); color: #fff8f3; }
     .msg.in { align-self: flex-start; background: var(--msg-in); border: 1px solid var(--border-subtle); }
+    .msg-body { white-space: pre-wrap; }
     .msg-sender { font-size: 11px; font-weight: 600; color: var(--accent-pink); margin-bottom: 2px; }
     .msg.out .msg-sender { display: none; }
+    .msg-quote { background: rgba(0, 0, 0, 0.24); border-left: 3px solid var(--accent-warm); border-radius: 8px; padding: 5px 8px; margin-bottom: 6px; font-size: 12.5px; }
+    .msg-quote-author { font-weight: 700; font-size: 11px; color: var(--accent-pink); margin-bottom: 1px; }
+    .msg-quote-text { opacity: 0.92; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
     .msg-meta { font-size: 10.5px; opacity: 0.7; text-align: right; margin-top: 4px; }
-    .chat-input-bar { display: flex; gap: 10px; padding: 10px 12px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); }
-    #msg-input { flex: 1; background: var(--bg-surface-2); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 12px 18px; color: var(--text-main); font-size: 16px; outline: none; user-select: text; -webkit-user-select: text; }
-    #send-btn { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--accent-warm); color: #1a120e; font-weight: bold; cursor: pointer; }
+
+    /* Barra de cita activa encima del input */
+    .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-warm); }
+    .reply-bar.open { display: flex; }
+    .reply-bar-content { flex: 1; min-width: 0; }
+    .reply-bar-author { font-size: 12px; font-weight: 700; color: var(--accent-warm); }
+    .reply-bar-text { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reply-bar-close { background: transparent; border: none; color: var(--text-secondary); font-size: 18px; width: 28px; height: 28px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+
+    .chat-input-bar { display: flex; align-items: flex-end; gap: 10px; padding: 10px 12px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); }
+    #msg-input { flex: 1; background: var(--bg-surface-2); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 11px 16px; color: var(--text-main); font-family: inherit; font-size: 16px; line-height: 1.35; resize: none; min-height: 44px; max-height: 132px; overflow-y: auto; outline: none; user-select: text; -webkit-user-select: text; }
+    #send-btn { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--accent-warm); color: #1a120e; font-weight: bold; cursor: pointer; }
     .sync-status { font-size: 11.5px; color: var(--accent-warm); }
     #system-alert-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.56); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 1500; }
     #system-alert-backdrop.open { display: flex; }
@@ -83,29 +114,37 @@
   <div id="fake-error-screen">
     <div class="scanner-header">
       <div class="scanner-brand">
-        <button id="secret-logo-btn" type="button" aria-label="Logo ShieldGuard">
-          <svg viewBox="0 0 24 24"><path d="M12 3l7 3.2v5.4c0 4.6-2.9 8.7-7 10.4-4.1-1.7-7-5.8-7-10.4V6.2L12 3z"></path><path d="M9.5 12.2l1.8 1.8 3.4-3.6"></path></svg>
+        <button id="secret-logo-btn" type="button" aria-label="Logo Clima">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
         </button>
-        <div><h2>ShieldGuard</h2><span style="font-size:12px;color:#8b949e">Análisis de paquetes</span></div>
+        <div><h2 style="color:#f3f4f6">Clima</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
       </div>
-      <div class="scanner-pill" id="scanner-badge">Protegido</div>
+      <div class="scanner-pill" id="scanner-badge">Actualizado</div>
     </div>
     <div class="scanner-center">
-      <div class="radar-ring" id="radar-ring"><div class="radar-sweep"></div><div class="radar-percent" id="radar-percent">0%</div><div class="radar-status" id="radar-status">Listo</div></div>
-      <h1 id="scanner-title" style="font-size:21px">Buscador de virus</h1>
-      <p id="scanner-sub" style="font-size:13.5px;color:#8b949e;max-width:310px">Revisa paquetes y aplicaciones instaladas.</p>
-      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-      <div class="scan-log-card">
-        <div id="log-1">• Base de firmas: actualizada</div>
-        <div id="log-2">• Paquetes pendientes: en espera</div>
-        <div id="log-3">• Amenazas detectadas: 0</div>
+      <div class="weather-hero" id="radar-ring">
+        <div class="weather-temp" id="radar-percent">--°</div>
+        <div class="weather-condition" id="radar-status">Cargando</div>
       </div>
-      <button class="scan-btn" id="start-scan-btn" type="button">Empezar</button>
+      <h1 id="scanner-title" style="font-size:21px;color:#f3f4f6">Pronóstico local</h1>
+      <p id="scanner-sub" style="font-size:13.5px;color:#9fb0c0;max-width:310px">Estado actual del tiempo en Aucayacu.</p>
+      <div class="weather-meta-card">
+        <div id="log-1">• Sensación térmica: --°C</div>
+        <div id="log-2">• Humedad relativa: --%</div>
+        <div id="log-3">• Viento: -- km/h</div>
+      </div>
+      <button class="scan-btn" id="start-scan-btn" type="button">Actualizar clima</button>
     </div>
     <div id="scanner-hint" style="text-align:center;font-size:12px;color:#6e7681"></div>
   </div>
 
   <div id="login-screen">
+    <!-- El canvas que animará los corazones y frases en blanco sobre fondo negro -->
+    <canvas id="love-bg-canvas"></canvas>
+
     <div class="login-topbar">
       <button class="nav-chip-btn" type="button" onclick="goBack()">← Atrás</button>
       <div class="login-center-slot">
@@ -129,7 +168,7 @@
         <h2>WhatsApp Chanchito</h2>
         <p style="color:var(--text-secondary);font-size:14px">Ingresar como:</p>
         <button class="role-btn btn-ayber" onclick="loginAs('Ayber')"><span>Ayber</span><span>→</span></button>
-        <button class="role-btn btn-brithney" onclick="loginAs('Brithney')"><span> Brithney</span><span>→</span></button>
+        <button class="role-btn btn-brithney" onclick="loginAs('Brithney')"><span>Brithney</span><span>→</span></button>
       </div>
     </div>
   </div>
@@ -146,8 +185,15 @@
       </div>
     </header>
     <main id="chat-container"></main>
+    <div class="reply-bar" id="reply-bar">
+      <div class="reply-bar-content">
+        <div class="reply-bar-author" id="reply-bar-author"></div>
+        <div class="reply-bar-text" id="reply-bar-text"></div>
+      </div>
+      <button class="reply-bar-close" type="button" aria-label="Cancelar respuesta" onclick="clearReplyTarget()">×</button>
+    </div>
     <form class="chat-input-bar" id="chat-form" onsubmit="sendMessage(event)">
-      <input type="text" id="msg-input" placeholder="Escribe un mensaje..." autocomplete="off">
+      <textarea id="msg-input" rows="1" placeholder="Escribe un mensaje..." enterkeyhint="enter" autocomplete="off"></textarea>
       <button type="submit" id="send-btn">➤</button>
     </form>
   </div>
@@ -175,7 +221,6 @@
     let tapCount = 0;
     let tapTimer = null;
     let lastTouchEnd = 0;
-    let scanInterval = null;
     let isScanning = false;
     let pollTimer = null;
     let streamSource = null;
@@ -183,6 +228,7 @@
     let lastRenderedSignature = '';
     let messagesMap = new Map();
     let ignoreNextPopstate = false;
+    let replyingTo = null;
 
     const fakeErrorScreen = document.getElementById('fake-error-screen');
     const secretLogoBtn = document.getElementById('secret-logo-btn');
@@ -194,8 +240,38 @@
     const hamburgerMenu = document.getElementById('hamburger-menu');
     const systemAlertBackdrop = document.getElementById('system-alert-backdrop');
     const systemAlertText = document.getElementById('system-alert-text');
+    const replyBar = document.getElementById('reply-bar');
+    const replyBarAuthor = document.getElementById('reply-bar-author');
+    const replyBarText = document.getElementById('reply-bar-text');
+    const msgInput = document.getElementById('msg-input');
 
     const localMsgsKey = () => `chanchito_msgs_${currentUser || 'guest'}`;
+
+    function autoResizeInput() {
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 132) + 'px';
+    }
+    msgInput.addEventListener('input', autoResizeInput);
+
+    function setReplyTarget(msg) {
+      if (!msg) return;
+      replyingTo = {
+        id: msg.firebaseKey || msg.id,
+        sender: msg.sender,
+        text: msg.text
+      };
+      replyBarAuthor.textContent = `Respondiendo a ${msg.sender || 'mensaje'}`;
+      replyBarText.textContent = msg.text || '';
+      replyBar.classList.add('open');
+      msgInput.focus();
+    }
+
+    function clearReplyTarget() {
+      replyingTo = null;
+      replyBar.classList.remove('open');
+      replyBarAuthor.textContent = '';
+      replyBarText.textContent = '';
+    }
 
     function showSystemAlert(text) {
       systemAlertText.textContent = text;
@@ -227,6 +303,11 @@
       } else {
         stopRealtimeSync();
       }
+      if (screen === 'login') {
+        initLoveBackground();
+      } else {
+        stopLoveBackground();
+      }
       if (pushHistory) {
         try { history.pushState({ screen, guard: true }, ''); } catch (e) {}
       }
@@ -234,26 +315,24 @@
 
     function resetToInitialScreen() {
       currentUser = null;
+      clearReplyTarget();
+      chatContainer.classList.remove('bg-ayber', 'bg-brithney');
       lastRenderedSignature = '';
       messagesMap.clear();
-      clearInterval(scanInterval);
       isScanning = false;
       startScanBtn.disabled = false;
-      startScanBtn.textContent = 'Empezar';
-      document.getElementById('radar-ring').className = 'radar-ring';
-      document.getElementById('radar-percent').textContent = '0%';
-      document.getElementById('radar-status').textContent = 'Listo';
-      document.getElementById('progress-fill').style.width = '0%';
-      document.getElementById('scanner-title').textContent = 'Buscador de virus';
-      document.getElementById('log-1').textContent = '• Base de firmas: actualizada';
-      document.getElementById('log-2').textContent = '• Paquetes pendientes: en espera';
+      startScanBtn.textContent = 'Actualizar clima';
       try { localStorage.removeItem(SESSION_KEY); sessionStorage.clear(); } catch (e) {}
       stopRealtimeSync();
+      stopLoveBackground();
       setScreen('scanner', false);
+      loadAucayacuWeather();
     }
 
     function returnToChanchitoLogin() {
       currentUser = null;
+      clearReplyTarget();
+      chatContainer.classList.remove('bg-ayber', 'bg-brithney');
       lastRenderedSignature = '';
       messagesMap.clear();
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
@@ -303,35 +382,73 @@
       try { history.pushState({ screen: 'login', guard: true }, ''); } catch (e) {}
     });
 
-    function startVirusScan() {
+    function mapWeatherCode(code) {
+      if (code === 0) return 'Despejado';
+      if (code === 1 || code === 2) return 'Soleado parcial';
+      if (code === 3) return 'Nublado';
+      if (code === 45 || code === 48) return 'Neblina';
+      if (code >= 51 && code <= 67) return 'Llovizna';
+      if (code >= 71 && code <= 86) return 'Chubascos';
+      if (code >= 95) return 'Tormenta';
+      return 'Templado';
+    }
+
+    function applyFallbackWeather() {
+      const options = [
+        { temp: 31, feels: 34, hum: 72, wind: 9, label: 'Soleado' },
+        { temp: 29, feels: 32, hum: 78, wind: 11, label: 'Nublado parcial' },
+        { temp: 27, feels: 30, hum: 85, wind: 14, label: 'Lluvia ligera' }
+      ];
+      const pick = options[Math.floor(Math.random() * options.length)];
+      document.getElementById('radar-percent').textContent = pick.temp + '°';
+      document.getElementById('radar-status').textContent = pick.label;
+      document.getElementById('scanner-title').textContent = 'Clima en Aucayacu';
+      document.getElementById('scanner-badge').textContent = 'Respaldo';
+      document.getElementById('log-1').textContent = `• Sensación térmica: ${pick.feels}°C`;
+      document.getElementById('log-2').textContent = `• Humedad relativa: ${pick.hum}%`;
+      document.getElementById('log-3').textContent = `• Viento: ${pick.wind} km/h`;
+    }
+
+    async function loadAucayacuWeather() {
       if (isScanning) return;
       isScanning = true;
-      let progress = 0, step = 0;
-      const pkgs = ['com.android.systemui', 'com.apple.webkit.cache', 'pkg.services.networkd', 'app.media.thumbnails'];
-      startScanBtn.disabled = true; startScanBtn.textContent = 'Analizando...';
-      document.getElementById('radar-ring').className = 'radar-ring scanning';
-      document.getElementById('radar-status').textContent = 'Escaneando';
-      scanInterval = setInterval(() => {
-        progress = Math.min(100, progress + Math.floor(Math.random() * 8) + 6);
-        document.getElementById('radar-percent').textContent = progress + '%';
-        document.getElementById('progress-fill').style.width = progress + '%';
-        document.getElementById('log-1').textContent = '• Analizando: ' + pkgs[step++ % pkgs.length];
-        if (progress >= 100) {
-          clearInterval(scanInterval); isScanning = false;
-          document.getElementById('radar-ring').className = 'radar-ring clean';
-          document.getElementById('radar-status').textContent = 'Limpio';
-          document.getElementById('scanner-title').textContent = 'No se encontró nada';
-          document.getElementById('log-2').textContent = '• Paquetes pendientes: 0';
-          startScanBtn.disabled = false; startScanBtn.textContent = 'Volver a empezar';
-        }
-      }, 160);
+      startScanBtn.disabled = true;
+      startScanBtn.textContent = 'Consultando...';
+      document.getElementById('radar-status').textContent = 'Actualizando';
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=-8.9308&longitude=-76.0422&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FLima';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('weather error');
+        const data = await res.json();
+        const cur = data && data.current;
+        if (!cur) throw new Error('no current');
+        const temp = Math.round(cur.temperature_2m);
+        const feels = Math.round(cur.apparent_temperature);
+        const hum = Math.round(cur.relative_humidity_2m);
+        const wind = Math.round(cur.wind_speed_10m);
+        const desc = mapWeatherCode(Number(cur.weather_code));
+
+        document.getElementById('radar-percent').textContent = temp + '°';
+        document.getElementById('radar-status').textContent = desc;
+        document.getElementById('scanner-title').textContent = `${desc} en Aucayacu`;
+        document.getElementById('scanner-badge').textContent = 'En vivo';
+        document.getElementById('log-1').textContent = `• Sensación térmica: ${feels}°C`;
+        document.getElementById('log-2').textContent = `• Humedad relativa: ${hum}%`;
+        document.getElementById('log-3').textContent = `• Viento: ${wind} km/h`;
+      } catch (err) {
+        applyFallbackWeather();
+      } finally {
+        isScanning = false;
+        startScanBtn.disabled = false;
+        startScanBtn.textContent = 'Actualizar clima';
+      }
     }
-    startScanBtn.addEventListener('click', startVirusScan);
+    startScanBtn.addEventListener('click', loadAucayacuWeather);
 
     function registerSecretTap() {
       tapCount++; clearTimeout(tapTimer);
       if (tapCount >= 4) {
-        tapCount = 0; clearInterval(scanInterval); isScanning = false; setScreen('login');
+        tapCount = 0; isScanning = false; setScreen('login');
       } else {
         tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
       }
@@ -341,6 +458,10 @@
 
     function loginAs(user) {
       currentUser = user;
+      clearReplyTarget();
+      chatContainer.classList.remove('bg-ayber', 'bg-brithney');
+      if (user === 'Ayber') chatContainer.classList.add('bg-ayber');
+      if (user === 'Brithney') chatContainer.classList.add('bg-brithney');
       messagesMap.clear();
       try { localStorage.setItem(SESSION_KEY, user); } catch (e) {}
       document.getElementById('chat-title').textContent = user;
@@ -353,12 +474,20 @@
 
     function normalizeMessage(key, val) {
       if (!val || typeof val !== 'object') return null;
+      const replyTo = (val.replyTo && typeof val.replyTo === 'object')
+        ? {
+            id: val.replyTo.id || '',
+            sender: String(val.replyTo.sender || ''),
+            text: String(val.replyTo.text || '')
+          }
+        : null;
       return {
         firebaseKey: key,
         id: Number(val.id) || 0,
         sender: String(val.sender || ''),
         text: String(val.text || ''),
-        time: String(val.time || '')
+        time: String(val.time || ''),
+        replyTo
       };
     }
 
@@ -388,7 +517,7 @@
           const msg = normalizeMessage(key, data);
           if (msg) messagesMap.set(key, msg);
         } else {
-          const existing = messagesMap.get(key) || { firebaseKey: key, id: 0, sender: '', text: '', time: '' };
+          const existing = messagesMap.get(key) || { firebaseKey: key, id: 0, sender: '', text: '', time: '', replyTo: null };
           existing[cleanParts[1]] = data;
           messagesMap.set(key, existing);
         }
@@ -500,17 +629,19 @@
 
     async function sendMessage(e) {
       e.preventDefault();
-      const input = document.getElementById('msg-input');
-      const text = input.value.trim();
+      const text = msgInput.value.trim();
       if (!text || !currentUser) return;
 
       const msg = {
         id: Date.now(),
         sender: currentUser,
         text,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        replyTo: replyingTo ? { ...replyingTo } : null
       };
-      input.value = '';
+      msgInput.value = '';
+      msgInput.style.height = 'auto';
+      clearReplyTarget();
 
       if (getCleanDbUrl()) {
         try {
@@ -531,25 +662,249 @@
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function attachSwipeToReply(row, bubble, msg) {
+      const threshold = 58;
+      const maxOffset = 78;
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let tracking = false;
+      let triggered = false;
+
+      const onStart = (clientX, clientY) => {
+        startX = clientX;
+        startY = clientY;
+        currentX = 0;
+        tracking = true;
+        triggered = false;
+        bubble.classList.add('dragging');
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!tracking) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (Math.abs(dy) > 22 && Math.abs(currentX) < 12) {
+          tracking = false;
+          bubble.classList.remove('dragging');
+          bubble.style.transform = '';
+          row.classList.remove('swiping');
+          return;
+        }
+        const clamped = Math.max(-maxOffset, Math.min(maxOffset, dx));
+        currentX = clamped;
+        bubble.style.transform = `translateX(${clamped}px)`;
+        row.classList.toggle('swiping', Math.abs(clamped) > 16);
+        if (!triggered && Math.abs(clamped) >= threshold) {
+          triggered = true;
+          if (navigator.vibrate) {
+            try { navigator.vibrate(14); } catch (e) {}
+          }
+        }
+      };
+
+      const onEnd = () => {
+        if (!tracking) return;
+        tracking = false;
+        bubble.classList.remove('dragging');
+        bubble.style.transform = '';
+        row.classList.remove('swiping');
+        if (triggered) {
+          setReplyTarget(msg);
+        }
+      };
+
+      row.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      row.addEventListener('touchmove', (e) => {
+        if (!tracking || !e.touches || e.touches.length !== 1) return;
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      row.addEventListener('touchend', onEnd);
+      row.addEventListener('touchcancel', onEnd);
+
+      row.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.clientX, e.clientY);
+        const moveHandler = (ev) => onMove(ev.clientX, ev.clientY);
+        const upHandler = () => {
+          window.removeEventListener('mousemove', moveHandler);
+          window.removeEventListener('mouseup', upHandler);
+          onEnd();
+        };
+        window.addEventListener('mousemove', moveHandler);
+        window.addEventListener('mouseup', upHandler);
+      });
+    }
+
     function renderMessages(msgs) {
       const sorted = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
-      const sig = sorted.map(m => `${m.firebaseKey || m.id}|${m.sender}|${m.text}|${m.time}`).join('||');
+      const sig = sorted.map(m => `${m.firebaseKey || m.id}|${m.sender}|${m.text}|${m.time}|${m.replyTo ? (m.replyTo.sender + ':' + m.replyTo.text) : ''}`).join('||');
       if (sig === lastRenderedSignature) return;
       lastRenderedSignature = sig;
 
       chatContainer.innerHTML = '';
       sorted.forEach(m => {
         const isOut = m.sender === currentUser;
+        const row = document.createElement('div');
+        row.className = `msg-row ${isOut ? 'out' : 'in'}`;
+
+        const icon = document.createElement('div');
+        icon.className = 'reply-swipe-icon';
+        icon.textContent = '↩';
+
         const div = document.createElement('div');
         div.className = `msg ${isOut ? 'out' : 'in'}`;
+
+        const quoteHtml = m.replyTo && m.replyTo.text
+          ? `<div class="msg-quote"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text)}</div></div>`
+          : '';
+
         div.innerHTML = `
           <div class="msg-sender">${escapeHtml(m.sender)}</div>
-          <div>${escapeHtml(m.text)}</div>
+          ${quoteHtml}
+          <div class="msg-body">${escapeHtml(m.text)}</div>
           <div class="msg-meta">${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</div>
         `;
-        chatContainer.appendChild(div);
+
+        row.appendChild(icon);
+        row.appendChild(div);
+        attachSwipeToReply(row, div, m);
+        chatContainer.appendChild(row);
       });
       chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    // ================= ANIMACIÓN DE FONDO DE CORAZONES Y FRASES (LOGIN SCREEN) =================
+    let loveAnimId = null;
+    let loveElements = [];
+
+    function initLoveBackground() {
+      const canvas = document.getElementById('love-bg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      function resize() {
+        canvas.width = window.innerWidth * window.devicePixelRatio;
+        canvas.height = window.innerHeight * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      loveElements = [];
+      const phrases = ['Te amo', 'Te quiero', 'Te amo ❤️', 'Te quiero ❤️', '❤️'];
+
+      // Creamos unos 35 elementos (corazones y textos)
+      const count = Math.min(38, Math.floor((window.innerWidth * window.innerHeight) / 13000));
+      for (let i = 0; i < count; i++) {
+        const isText = Math.random() < 0.45;
+        loveElements.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          type: isText ? 'text' : 'heart',
+          text: isText ? phrases[Math.floor(Math.random() * phrases.length)] : '',
+          size: isText ? (11 + Math.random() * 6) : (8 + Math.random() * 18),
+          speedX: (Math.random() - 0.5) * 0.45,
+          speedY: -(0.2 + Math.random() * 0.55),
+          wobbleSpeed: 0.01 + Math.random() * 0.02,
+          wobbleRange: 15 + Math.random() * 25,
+          wobbleAngle: Math.random() * Math.PI * 2,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.015,
+          pulseSpeed: 0.01 + Math.random() * 0.015,
+          pulseAngle: Math.random() * Math.PI * 2,
+          alpha: 0.12 + Math.random() * 0.42,
+          filled: Math.random() < 0.35
+        });
+      }
+
+      function drawHeart(c, x, y, size, filled, alpha) {
+        c.save();
+        c.translate(x, y);
+        c.beginPath();
+        // Curva de corazón matemático aproximada por bezier
+        const d = size;
+        c.moveTo(0, -d / 3);
+        c.bezierCurveTo(-d / 2, -d, -d, -d / 2, -d, 0);
+        c.bezierCurveTo(-d, d / 2, -d / 3, d * 0.8, 0, d * 1.15);
+        c.bezierCurveTo(d / 3, d * 0.8, d, d / 2, d, 0);
+        c.bezierCurveTo(d, -d / 2, d / 2, -d, 0, -d / 3);
+        c.closePath();
+
+        if (filled) {
+          c.fillStyle = `rgba(255, 255, 255, ${alpha * 0.7})`;
+          c.fill();
+        }
+        c.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        c.lineWidth = size > 16 ? 1.5 : 1.1;
+        c.stroke();
+        c.restore();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        loveElements.forEach(el => {
+          // Movimiento de abajo hacia arriba + balanceo de izquierda a derecha
+          el.y += el.speedY;
+          el.wobbleAngle += el.wobbleSpeed;
+          const currentX = el.x + Math.sin(el.wobbleAngle) * el.wobbleRange;
+
+          el.rotation += el.rotationSpeed;
+          el.pulseAngle += el.pulseSpeed;
+          const currentSize = el.size * (1 + Math.sin(el.pulseAngle) * 0.14);
+
+          // Si sale por arriba, reaparece abajo
+          if (el.y < -40) {
+            el.y = h + 40;
+            el.x = Math.random() * w;
+          }
+          // Si se sale mucho por los lados, reajusta
+          if (currentX < -60) el.x = w + 40;
+          if (currentX > w + 60) el.x = -40;
+
+          if (el.type === 'text') {
+            ctx.save();
+            ctx.translate(currentX, el.y);
+            ctx.rotate(Math.sin(el.wobbleAngle * 0.6) * 0.15);
+            ctx.font = `600 ${currentSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+            ctx.fillStyle = `rgba(255, 255, 255, ${el.alpha})`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(el.text, 0, 0);
+            ctx.restore();
+          } else {
+            drawHeart(ctx, currentX, el.y, currentSize, el.filled, el.alpha);
+          }
+        });
+
+        loveAnimId = requestAnimationFrame(loop);
+      }
+
+      loveAnimId = requestAnimationFrame(loop);
+
+      window.stopLoveBackground = function() {
+        if (loveAnimId) {
+          cancelAnimationFrame(loveAnimId);
+          loveAnimId = null;
+        }
+        window.removeEventListener('resize', resize);
+      };
+    }
+
+    function stopLoveBackground() {
+      if (window.stopLoveBackground) {
+        window.stopLoveBackground();
+      }
     }
 
     resetToInitialScreen();
