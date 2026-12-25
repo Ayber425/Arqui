@@ -229,6 +229,8 @@
     let messagesMap = new Map();
     let ignoreNextPopstate = false;
     let replyingTo = null;
+    let wasBackgrounded = false;
+    let blurResetTimer = null;
 
     const fakeErrorScreen = document.getElementById('fake-error-screen');
     const secretLogoBtn = document.getElementById('secret-logo-btn');
@@ -314,6 +316,8 @@
     }
 
     function resetToInitialScreen() {
+      clearTimeout(blurResetTimer);
+      blurResetTimer = null;
       currentUser = null;
       clearReplyTarget();
       chatContainer.classList.remove('bg-ayber', 'bg-brithney');
@@ -577,12 +581,47 @@
       pollTimer = setInterval(syncAndRender, FALLBACK_POLL_MS);
     }
 
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        wasBackgrounded = true;
+        if (currentScreen !== 'scanner') {
+          resetToInitialScreen();
+        }
+      } else if (wasBackgrounded) {
+        wasBackgrounded = false;
+        if (currentScreen !== 'scanner') {
+          resetToInitialScreen();
+        }
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (currentScreen === 'scanner') return;
+      clearTimeout(blurResetTimer);
+      blurResetTimer = setTimeout(() => {
+        if (document.hidden || !document.hasFocus()) {
+          wasBackgrounded = true;
+          resetToInitialScreen();
+        }
+      }, 120);
+    });
+
+    window.addEventListener('focus', () => {
+      clearTimeout(blurResetTimer);
+      if (wasBackgrounded && currentScreen !== 'scanner') {
+        wasBackgrounded = false;
+        resetToInitialScreen();
+      }
+    });
+
     window.addEventListener('pagehide', () => {
+      wasBackgrounded = true;
       resetToInitialScreen();
     });
 
     window.addEventListener('pageshow', (e) => {
-      if (e.persisted) {
+      if (e.persisted || wasBackgrounded) {
+        wasBackgrounded = false;
         resetToInitialScreen();
       }
     });
