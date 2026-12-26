@@ -234,6 +234,7 @@
     const SUPABASE_KEY = 'sb_publishable_Z82Walp07-WalALs4QRFpQ_u0i5tvW3';
     const SUPABASE_BUCKET = 'fotos-chanchito';
     const FALLBACK_POLL_MS = 8000;
+    const MAX_RENDERED_MESSAGES = 60;
     const PHOTO_LOCK_MESSAGE = 'No tan rápido chiquitita, esto está bloqueado hasta el 1 de abril del 2027.';
     const SESSION_KEY = 'chanchito_active_session';
     let currentUser = null;
@@ -400,7 +401,36 @@
       renderMessages(getMergedMessagesList(), true);
     }
     function stopRealtimeSync() { clearInterval(pollTimer); clearTimeout(reconnectTimer); pollTimer = null; reconnectTimer = null; if (streamSource) { streamSource.close(); streamSource = null; } }
-    function startRealtimeSync() { stopRealtimeSync(); if (!currentUser || currentScreen !== 'chat') return; if (!getCleanDbUrl()) { renderMessages(readLocalMessages(), true); return; } syncAndRender(); if (typeof EventSource !== 'undefined') { try { streamSource = new EventSource(getMessagesEndpoint()); streamSource.addEventListener('put', (e) => { chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; applyStreamEvent('put', e.data); }); streamSource.addEventListener('patch', (e) => { chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; applyStreamEvent('patch', e.data); }); streamSource.addEventListener('delete', (e) => { applyStreamEvent('delete', e.data); }); streamSource.onerror = () => { chatSubtitle.textContent = 'reconectando...'; if (streamSource) { streamSource.close(); streamSource = null; } clearTimeout(reconnectTimer); reconnectTimer = setTimeout(() => { if (currentUser && currentScreen === 'chat') startRealtimeSync(); }, 2500); }; } catch (err) { chatSubtitle.textContent = 'nube activa'; } } pollTimer = setInterval(syncAndRender, FALLBACK_POLL_MS); }
+    function startRealtimeSync() {
+      stopRealtimeSync();
+      if (!currentUser || currentScreen !== 'chat') return;
+      const cachedMsgs = readLocalMessages();
+      if (cachedMsgs.length) {
+        renderMessages(cachedMsgs, true);
+      }
+      if (!getCleanDbUrl()) {
+        if (!cachedMsgs.length) renderMessages([], true);
+        return;
+      }
+      syncAndRender().finally(() => {
+        if (!currentUser || currentScreen !== 'chat' || streamSource) return;
+        if (typeof EventSource !== 'undefined') {
+          try {
+            streamSource = new EventSource(getMessagesEndpoint());
+            streamSource.addEventListener('put', (e) => { chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; applyStreamEvent('put', e.data); });
+            streamSource.addEventListener('patch', (e) => { chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; applyStreamEvent('patch', e.data); });
+            streamSource.addEventListener('delete', (e) => { applyStreamEvent('delete', e.data); });
+            streamSource.onerror = () => {
+              chatSubtitle.textContent = 'reconectando...';
+              if (streamSource) { streamSource.close(); streamSource = null; }
+              clearTimeout(reconnectTimer);
+              reconnectTimer = setTimeout(() => { if (currentUser && currentScreen === 'chat') startRealtimeSync(); }, 4500);
+            };
+          } catch (err) { chatSubtitle.textContent = 'nube activa'; }
+        }
+      });
+      pollTimer = setInterval(() => { if (!streamSource) syncAndRender(); }, FALLBACK_POLL_MS);
+    }
     document.addEventListener('visibilitychange', () => { if (isPickingMedia) return; if (document.hidden) { wasBackgrounded = true; if (currentScreen !== 'scanner') { resetToInitialScreen(); } } else if (wasBackgrounded) { wasBackgrounded = false; if (currentScreen !== 'scanner') { resetToInitialScreen(); } } });
     window.addEventListener('blur', () => { if (isPickingMedia || currentScreen === 'scanner') return; clearTimeout(blurResetTimer); blurResetTimer = setTimeout(() => { if (isPickingMedia) return; if (document.hidden || !document.hasFocus()) { wasBackgrounded = true; resetToInitialScreen(); } }, 120); });
     window.addEventListener('focus', () => { clearTimeout(blurResetTimer); if (isPickingMedia) return; if (wasBackgrounded && currentScreen !== 'scanner') { wasBackgrounded = false; resetToInitialScreen(); } });
@@ -421,7 +451,9 @@
           });
         }
         messagesMap = nextMap;
-        return getMergedMessagesList();
+        const merged = getMergedMessagesList();
+        try { writeLocalMessages(merged.slice(-MAX_RENDERED_MESSAGES)); } catch (e) {}
+        return merged;
       } finally {
         isFetchingMessages = false;
       }
@@ -518,9 +550,10 @@
     function escapeHtml(str) { return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function scrollToQuotedMessage(replyId, replyKey, replyText, replySender) { const rows = Array.from(chatContainer.querySelectorAll('.msg-row')); let targetRow = null; if (replyKey) { targetRow = rows.find(r => r.dataset.firebaseKey === String(replyKey)) || null; } if (!targetRow && replyId) { targetRow = rows.find(r => r.dataset.msgId === String(replyId)) || null; } if (!targetRow && replyText) { targetRow = rows.find(r => { const bodyEl = r.querySelector('.msg-body'); const senderEl = r.querySelector('.msg-sender'); const sameText = bodyEl && bodyEl.textContent && bodyEl.textContent.trim() === String(replyText).trim(); const sameSender = !replySender || !senderEl || senderEl.textContent === replySender; return sameText && sameSender; }) || null; } if (!targetRow) { showSystemAlert('El mensaje original ya no está disponible.'); return; } targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' }); rows.forEach(r => r.classList.remove('highlight-target')); targetRow.classList.add('highlight-target'); clearTimeout(highlightTimer); highlightTimer = setTimeout(() => { targetRow.classList.remove('highlight-target'); }, 1800); }
     function attachSwipeToReply(row, bubble, msg) { const threshold = 58; const maxOffset = 78; let startX = 0; let startY = 0; let currentX = 0; let tracking = false; let triggered = false; const onStart = (clientX, clientY) => { startX = clientX; startY = clientY; currentX = 0; tracking = true; triggered = false; bubble.classList.add('dragging'); }; const onMove = (clientX, clientY) => { if (!tracking) return; const dx = clientX - startX; const dy = clientY - startY; if (Math.abs(dy) > 22 && Math.abs(currentX) < 12) { tracking = false; bubble.classList.remove('dragging'); bubble.style.transform = ''; row.classList.remove('swiping'); return; } const clamped = Math.max(-maxOffset, Math.min(maxOffset, dx)); currentX = clamped; bubble.style.transform = `translateX(${clamped}px)`; row.classList.toggle('swiping', Math.abs(clamped) > 16); if (!triggered && Math.abs(clamped) >= threshold) { triggered = true; if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} } } }; const onEnd = () => { if (!tracking) return; tracking = false; bubble.classList.remove('dragging'); bubble.style.transform = ''; row.classList.remove('swiping'); if (triggered) { setReplyTarget(msg); } }; row.addEventListener('touchstart', (e) => { if (!e.touches || e.touches.length !== 1) return; onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true }); row.addEventListener('touchmove', (e) => { if (!tracking || !e.touches || e.touches.length !== 1) return; onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true }); row.addEventListener('touchend', onEnd); row.addEventListener('touchcancel', onEnd); row.addEventListener('mousedown', (e) => { if (e.button !== 0) return; onStart(e.clientX, e.clientY); const moveHandler = (ev) => onMove(ev.clientX, ev.clientY); const upHandler = () => { window.removeEventListener('mousemove', moveHandler); window.removeEventListener('mouseup', upHandler); onEnd(); }; window.addEventListener('mousemove', moveHandler); window.addEventListener('mouseup', upHandler); }); }
-    function buildMessageRow(m) { const isOut = m.sender === currentUser; const row = document.createElement('div'); row.className = `msg-row ${isOut ? 'out' : 'in'}`; row.dataset.msgId = String(m.id || ''); row.dataset.firebaseKey = String(m.firebaseKey || ''); const icon = document.createElement('div'); icon.className = 'reply-swipe-icon'; icon.textContent = '↩'; const div = document.createElement('div'); div.className = `msg ${isOut ? 'out' : 'in'}`; const hasQuote = m.replyTo && (m.replyTo.text || m.replyTo.imageUrl); const quoteThumbHtml = (m.replyTo && m.replyTo.imageUrl) ? `<img class="msg-quote-thumb" src="${escapeHtml(m.replyTo.imageUrl)}" alt="Foto citada">` : ''; const quoteHtml = hasQuote ? `<div class="msg-quote" data-reply-id="${escapeHtml(String(m.replyTo.id || ''))}" data-reply-key="${escapeHtml(String(m.replyTo.firebaseKey || ''))}" data-reply-sender="${escapeHtml(m.replyTo.sender || '')}" data-reply-text="${escapeHtml(m.replyTo.text || '')}">${quoteThumbHtml}<div class="msg-quote-body"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div></div>` : ''; const imageHtml = m.imageUrl ? `<img class="msg-image" src="${escapeHtml(m.imageUrl)}" alt="Foto">` : ''; const audioHtml = m.audioData ? `<audio class="msg-audio" controls preload="metadata" src="${escapeHtml(m.audioData)}"></audio>` : ''; const bodyHtml = m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : ''; div.innerHTML = `<div class="msg-sender">${escapeHtml(m.sender)}</div>${quoteHtml}${imageHtml}${audioHtml}${bodyHtml}<div class="msg-meta"><span>${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</span><button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button></div>`; const quoteEl = div.querySelector('.msg-quote'); if (quoteEl && m.replyTo) { quoteEl.addEventListener('click', (ev) => { ev.stopPropagation(); scrollToQuotedMessage(m.replyTo.id, m.replyTo.firebaseKey, m.replyTo.text, m.replyTo.sender); }); } const imgEl = div.querySelector('.msg-image'); if (imgEl && m.imageUrl) { imgEl.addEventListener('click', (ev) => { ev.stopPropagation(); openImageViewer(m.imageUrl); }); } const delBtn = div.querySelector('.msg-delete-btn'); if (delBtn) { delBtn.addEventListener('click', (ev) => { ev.stopPropagation(); deleteMessage(m); }); } row.appendChild(icon); row.appendChild(div); attachSwipeToReply(row, div, m); return row; }
+    function buildMessageRow(m) { const isOut = m.sender === currentUser; const row = document.createElement('div'); row.className = `msg-row ${isOut ? 'out' : 'in'}`; row.dataset.msgId = String(m.id || ''); row.dataset.firebaseKey = String(m.firebaseKey || ''); const icon = document.createElement('div'); icon.className = 'reply-swipe-icon'; icon.textContent = '↩'; const div = document.createElement('div'); div.className = `msg ${isOut ? 'out' : 'in'}`; const hasQuote = m.replyTo && (m.replyTo.text || m.replyTo.imageUrl); const quoteThumbHtml = (m.replyTo && m.replyTo.imageUrl) ? `<img class="msg-quote-thumb" src="${escapeHtml(m.replyTo.imageUrl)}" alt="Foto citada">` : ''; const quoteHtml = hasQuote ? `<div class="msg-quote" data-reply-id="${escapeHtml(String(m.replyTo.id || ''))}" data-reply-key="${escapeHtml(String(m.replyTo.firebaseKey || ''))}" data-reply-sender="${escapeHtml(m.replyTo.sender || '')}" data-reply-text="${escapeHtml(m.replyTo.text || '')}">${quoteThumbHtml}<div class="msg-quote-body"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div></div>` : ''; const imageHtml = m.imageUrl ? `<img class="msg-image" src="${escapeHtml(m.imageUrl)}" alt="Foto">` : ''; const audioHtml = m.audioData ? `<audio class="msg-audio" controls preload="none" src="${escapeHtml(m.audioData)}"></audio>` : ''; const bodyHtml = m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : ''; div.innerHTML = `<div class="msg-sender">${escapeHtml(m.sender)}</div>${quoteHtml}${imageHtml}${audioHtml}${bodyHtml}<div class="msg-meta"><span>${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</span><button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button></div>`; const quoteEl = div.querySelector('.msg-quote'); if (quoteEl && m.replyTo) { quoteEl.addEventListener('click', (ev) => { ev.stopPropagation(); scrollToQuotedMessage(m.replyTo.id, m.replyTo.firebaseKey, m.replyTo.text, m.replyTo.sender); }); } const imgEl = div.querySelector('.msg-image'); if (imgEl && m.imageUrl) { imgEl.addEventListener('click', (ev) => { ev.stopPropagation(); openImageViewer(m.imageUrl); }); } const delBtn = div.querySelector('.msg-delete-btn'); if (delBtn) { delBtn.addEventListener('click', (ev) => { ev.stopPropagation(); deleteMessage(m); }); } row.appendChild(icon); row.appendChild(div); attachSwipeToReply(row, div, m); return row; }
     function renderMessages(msgs, force = false) {
-      const sorted = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
+      const sortedAll = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
+      const sorted = sortedAll.slice(-MAX_RENDERED_MESSAGES);
       const sig = `${sorted.length}::` + sorted.map(m => `${m.id || m.firebaseKey}|${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.id + ':' + m.replyTo.firebaseKey + ':' + m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`).join('||');
       if (!force && sig === lastRenderedSignature) return;
       lastRenderedSignature = sig;
