@@ -71,6 +71,7 @@
     .msg-row { position: relative; display: flex; flex-direction: column; width: 100%; touch-action: pan-y; }
     .msg-row.out { align-items: flex-end; }
     .msg-row.in { align-items: flex-start; }
+    .msg-row.highlight-target .msg { box-shadow: 0 0 0 2px var(--accent-warm), 0 0 18px rgba(232, 146, 102, 0.55); transition: box-shadow 0.25s ease; }
     .reply-swipe-icon { position: absolute; top: 50%; transform: translateY(-50%) scale(0.7); width: 28px; height: 28px; border-radius: 50%; background: rgba(29, 24, 21, 0.85); border: 1px solid var(--border-subtle); color: var(--accent-warm); display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; }
     .msg-row.in .reply-swipe-icon { left: 4px; }
     .msg-row.out .reply-swipe-icon { right: 4px; }
@@ -85,7 +86,8 @@
     .msg-audio { display: block; width: 220px; max-width: 100%; height: 36px; margin-bottom: 6px; }
     .msg-sender { font-size: 11px; font-weight: 600; color: var(--accent-pink); margin-bottom: 2px; }
     .msg.out .msg-sender { display: none; }
-    .msg-quote { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.24); border-left: 3px solid var(--accent-warm); border-radius: 8px; padding: 5px 8px; margin-bottom: 6px; font-size: 12.5px; }
+    .msg-quote { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.24); border-left: 3px solid var(--accent-warm); border-radius: 8px; padding: 5px 8px; margin-bottom: 6px; font-size: 12.5px; cursor: pointer; }
+    .msg-quote:active { opacity: 0.78; }
     .msg-quote-thumb { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
     .msg-quote-body { min-width: 0; flex: 1; }
     .msg-quote-author { font-weight: 700; font-size: 11px; color: var(--accent-pink); margin-bottom: 1px; }
@@ -274,6 +276,9 @@
     let reconnectTimer = null;
     let lastRenderedSignature = null;
     let messagesMap = new Map();
+    let pendingMessagesMap = new Map();
+    let isFetchingMessages = false;
+    let highlightTimer = null;
     let ignoreNextPopstate = false;
     let replyingTo = null;
     let wasBackgrounded = false;
@@ -433,7 +438,8 @@
       if (!msg) return;
       const imgUrl = msg.imageUrl ? String(msg.imageUrl) : '';
       replyingTo = {
-        id: msg.firebaseKey || msg.id,
+        id: msg.id || '',
+        firebaseKey: msg.firebaseKey || '',
         sender: msg.sender,
         text: msg.text || (imgUrl ? '📷 Foto' : (msg.audioData ? '🎤 Audio de voz' : '')),
         imageUrl: imgUrl
@@ -517,6 +523,7 @@
       chatContainer.classList.remove('bg-ayber', 'bg-brithney');
       lastRenderedSignature = null;
       messagesMap.clear();
+      pendingMessagesMap.clear();
       isScanning = false;
       startScanBtn.disabled = false;
       startScanBtn.textContent = 'Actualizar clima';
@@ -537,6 +544,7 @@
       chatContainer.classList.remove('bg-ayber', 'bg-brithney');
       lastRenderedSignature = null;
       messagesMap.clear();
+      pendingMessagesMap.clear();
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       stopRealtimeSync();
       setScreen('login', true);
@@ -672,6 +680,7 @@
       if (user === 'Ayber') chatContainer.classList.add('bg-ayber');
       if (user === 'Brithney') chatContainer.classList.add('bg-brithney');
       messagesMap.clear();
+      pendingMessagesMap.clear();
       try { localStorage.setItem(SESSION_KEY, user); } catch (e) {}
       document.getElementById('chat-title').textContent = user;
       chatSubtitle.textContent = getCleanDbUrl() ? 'conectando en vivo...' : 'modo local (sin nube)';
@@ -686,6 +695,7 @@
       const replyTo = (val.replyTo && typeof val.replyTo === 'object')
         ? {
             id: val.replyTo.id || '',
+            firebaseKey: val.replyTo.firebaseKey || '',
             sender: String(val.replyTo.sender || ''),
             text: String(val.replyTo.text || ''),
             imageUrl: val.replyTo.imageUrl ? String(val.replyTo.imageUrl) : ''
@@ -703,6 +713,31 @@
       };
     }
 
+    function reconcilePendingMessages() {
+      if (!pendingMessagesMap.size) return;
+      const serverIds = new Set(Array.from(messagesMap.values()).map(m => String(m.id)));
+      pendingMessagesMap.forEach((pMsg, tempKey) => {
+        if (serverIds.has(String(pMsg.id))) {
+          pendingMessagesMap.delete(tempKey);
+        }
+      });
+    }
+
+    function getMergedMessagesList() {
+      reconcilePendingMessages();
+      const combined = new Map();
+      messagesMap.forEach((msg, key) => {
+        combined.set(String(msg.id || key), msg);
+      });
+      pendingMessagesMap.forEach((msg, key) => {
+        const dedupeKey = String(msg.id || key);
+        if (!combined.has(dedupeKey)) {
+          combined.set(key, msg);
+        }
+      });
+      return Array.from(combined.values());
+    }
+
     function applyStreamEvent(eventType, rawData) {
       let payload;
       try { payload = JSON.parse(rawData); } catch (e) { return; }
@@ -712,13 +747,14 @@
       const data = payload.data;
 
       if (path === '/') {
-        messagesMap.clear();
+        const nextMap = new Map();
         if (data && typeof data === 'object') {
           Object.entries(data).forEach(([k, v]) => {
             const msg = normalizeMessage(k, v);
-            if (msg) messagesMap.set(k, msg);
+            if (msg) nextMap.set(k, msg);
           });
         }
+        messagesMap = nextMap;
       } else {
         const cleanParts = path.replace(/^\/+|\/+$/g, '').split('/');
         const key = cleanParts[0];
@@ -734,7 +770,7 @@
           messagesMap.set(key, existing);
         }
       }
-      renderMessages(Array.from(messagesMap.values()), true);
+      renderMessages(getMergedMessagesList(), true);
     }
 
     function stopRealtimeSync() {
@@ -840,30 +876,46 @@
     });
 
     async function cloudGetMessages() {
-      const res = await fetch(getMessagesEndpoint(), { cache: 'no-store' });
-      if (!res.ok) throw new Error('Error al leer mensajes');
-      const data = await res.json();
-      messagesMap.clear();
-      if (data && typeof data === 'object') {
-        Object.entries(data).forEach(([k, v]) => {
-          const msg = normalizeMessage(k, v);
-          if (msg) messagesMap.set(k, msg);
-        });
+      if (isFetchingMessages) return getMergedMessagesList();
+      isFetchingMessages = true;
+      try {
+        const res = await fetch(getMessagesEndpoint(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Error al leer mensajes');
+        const data = await res.json();
+        const nextMap = new Map();
+        if (data && typeof data === 'object') {
+          Object.entries(data).forEach(([k, v]) => {
+            const msg = normalizeMessage(k, v);
+            if (msg) nextMap.set(k, msg);
+          });
+        }
+        messagesMap = nextMap;
+        return getMergedMessagesList();
+      } finally {
+        isFetchingMessages = false;
       }
-      return Array.from(messagesMap.values());
     }
 
     async function cloudPushMessage(msg) {
+      const tempKey = `pending_${msg.id}`;
+      pendingMessagesMap.set(tempKey, { ...msg, firebaseKey: tempKey });
+      renderMessages(getMergedMessagesList(), true);
+
       const res = await fetch(getMessagesEndpoint(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(msg)
       });
-      if (!res.ok) throw new Error('Error al enviar mensaje');
+      if (!res.ok) {
+        pendingMessagesMap.delete(tempKey);
+        renderMessages(getMergedMessagesList(), true);
+        throw new Error('Error al enviar mensaje');
+      }
       const result = await res.json().catch(() => null);
       if (result && result.name) {
         messagesMap.set(result.name, { ...msg, firebaseKey: result.name });
-        renderMessages(Array.from(messagesMap.values()), true);
+        pendingMessagesMap.delete(tempKey);
+        renderMessages(getMergedMessagesList(), true);
       }
       return result;
     }
@@ -879,7 +931,8 @@
           const res = await fetch(endpoint, { method: 'DELETE' });
           if (!res.ok) throw new Error('delete error');
           messagesMap.delete(msg.firebaseKey);
-          renderMessages(Array.from(messagesMap.values()), true);
+          pendingMessagesMap.delete(`pending_${msg.id}`);
+          renderMessages(getMergedMessagesList(), true);
         } catch (err) {
           showSystemAlert('No se pudo borrar el mensaje.');
         }
@@ -1154,6 +1207,40 @@
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function scrollToQuotedMessage(replyId, replyKey, replyText, replySender) {
+      const rows = Array.from(chatContainer.querySelectorAll('.msg-row'));
+      let targetRow = null;
+
+      if (replyKey) {
+        targetRow = rows.find(r => r.dataset.firebaseKey === String(replyKey)) || null;
+      }
+      if (!targetRow && replyId) {
+        targetRow = rows.find(r => r.dataset.msgId === String(replyId)) || null;
+      }
+      if (!targetRow && replyText) {
+        targetRow = rows.find(r => {
+          const bodyEl = r.querySelector('.msg-body');
+          const senderEl = r.querySelector('.msg-sender');
+          const sameText = bodyEl && bodyEl.textContent && bodyEl.textContent.trim() === String(replyText).trim();
+          const sameSender = !replySender || !senderEl || senderEl.textContent === replySender;
+          return sameText && sameSender;
+        }) || null;
+      }
+
+      if (!targetRow) {
+        showSystemAlert('El mensaje original ya no está disponible.');
+        return;
+      }
+
+      targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      rows.forEach(r => r.classList.remove('highlight-target'));
+      targetRow.classList.add('highlight-target');
+      clearTimeout(highlightTimer);
+      highlightTimer = setTimeout(() => {
+        targetRow.classList.remove('highlight-target');
+      }, 1800);
+    }
+
     function attachSwipeToReply(row, bubble, msg) {
       const threshold = 58;
       const maxOffset = 78;
@@ -1237,6 +1324,8 @@
       const isOut = m.sender === currentUser;
       const row = document.createElement('div');
       row.className = `msg-row ${isOut ? 'out' : 'in'}`;
+      row.dataset.msgId = String(m.id || '');
+      row.dataset.firebaseKey = String(m.firebaseKey || '');
 
       const icon = document.createElement('div');
       icon.className = 'reply-swipe-icon';
@@ -1250,7 +1339,7 @@
         ? `<img class="msg-quote-thumb" src="${escapeHtml(m.replyTo.imageUrl)}" alt="Foto citada">`
         : '';
       const quoteHtml = hasQuote
-        ? `<div class="msg-quote">${quoteThumbHtml}<div class="msg-quote-body"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div></div>`
+        ? `<div class="msg-quote" data-reply-id="${escapeHtml(String(m.replyTo.id || ''))}" data-reply-key="${escapeHtml(String(m.replyTo.firebaseKey || ''))}" data-reply-sender="${escapeHtml(m.replyTo.sender || '')}" data-reply-text="${escapeHtml(m.replyTo.text || '')}">${quoteThumbHtml}<div class="msg-quote-body"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div></div>`
         : '';
 
       const imageHtml = m.imageUrl
@@ -1274,6 +1363,14 @@
           <button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button>
         </div>
       `;
+
+      const quoteEl = div.querySelector('.msg-quote');
+      if (quoteEl && m.replyTo) {
+        quoteEl.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          scrollToQuotedMessage(m.replyTo.id, m.replyTo.firebaseKey, m.replyTo.text, m.replyTo.sender);
+        });
+      }
 
       const imgEl = div.querySelector('.msg-image');
       if (imgEl && m.imageUrl) {
@@ -1299,7 +1396,7 @@
 
     function renderMessages(msgs, force = false) {
       const sorted = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
-      const sig = `${sorted.length}::` + sorted.map(m => `${m.firebaseKey || m.id}|${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`).join('||');
+      const sig = `${sorted.length}::` + sorted.map(m => `${m.firebaseKey || m.id}|${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.id + ':' + m.replyTo.firebaseKey + ':' + m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`).join('||');
       if (!force && sig === lastRenderedSignature) return;
       lastRenderedSignature = sig;
 
@@ -1314,7 +1411,7 @@
       const nextKeys = new Set();
       sorted.forEach((m, idx) => {
         const key = String(m.firebaseKey || m.id || idx);
-        const msgSig = `${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`;
+        const msgSig = `${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.id + ':' + m.replyTo.firebaseKey + ':' + m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`;
         nextKeys.add(key);
 
         let row = existingRows.get(key);
