@@ -1,4 +1,4 @@
-EL PPEPE<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -10,12 +10,19 @@ EL PPEPE<!DOCTYPE html>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
-  <title>Clima - tu Culite</title>
+  <title>Clima - Aucayacu</title>
   <style>
-    :root { --bg-app: #14110f; --bg-surface: #1d1815; --bg-surface-2: #27201c; --bg-glass: rgba(29, 24, 21, 0.88); --border-subtle: rgba(255, 232, 214, 0.08); --text-main: #f7efe8; --text-secondary: #b8a99d; --text-muted: #7d7066; --accent-warm: #e89266; --accent-pink: #f2a2b5; --msg-out: linear-gradient(135deg, #c96f4a 0%, #b05939 100%); --msg-in: #261f1b; }
+    :root {
+      --bg-app: #14110f; --bg-surface: #1d1815; --bg-surface-2: #27201c;
+      --bg-glass: rgba(29, 24, 21, 0.88); --border-subtle: rgba(255, 232, 214, 0.08);
+      --text-main: #f7efe8; --text-secondary: #b8a99d; --text-muted: #7d7066;
+      --accent-warm: #e89266; --accent-pink: #f2a2b5;
+      --msg-out: linear-gradient(135deg, #c96f4a 0%, #b05939 100%); --msg-in: #261f1b;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-    body, html { width: 100%; height: 100%; min-height: 100dvh; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; background: var(--bg-app); color: var(--text-main); overflow: hidden; }
+    body, html { width: 100%; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; background: var(--bg-app); color: var(--text-main); overflow: hidden; }
     .nav-chip-btn { background: rgba(255,232,214,0.07); border: 1px solid var(--border-subtle); color: var(--text-main); padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
     /* Portada de clima en modo oscuro (mismo id y disparador secreto) */
     #fake-error-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 18%, rgba(245,158,11,0.14), transparent 48%), linear-gradient(180deg, #0b0f14 0%, #10161d 100%); color: #e6edf3; display: flex; flex-direction: column; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 26px); z-index: 1000; }
     .scanner-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -29,6 +36,7 @@ EL PPEPE<!DOCTYPE html>
     .weather-condition { font-size: 13px; color: #9fb0c0; font-weight: 500; }
     .weather-meta-card { width: 100%; max-width: 360px; background: rgba(18,25,34,0.88); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; text-align: left; font-family: ui-monospace, monospace; font-size: 11.5px; color: #9fb0c0; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
     .scan-btn { width: 100%; max-width: 340px; padding: 15px 20px; border: none; border-radius: 16px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #111827; font-size: 16px; font-weight: 700; cursor: pointer; }
+
     /* CAMBIO: Fondo negro y canvas animado para la pantalla de login */
     #login-screen { position: fixed; inset: 0; background: #000000; display: none; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 20px 24px; z-index: 900; overflow: hidden; }
     #love-bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
@@ -42,56 +50,59 @@ EL PPEPE<!DOCTYPE html>
     .hamburger-item:active { background: rgba(255,232,214,0.08); }
     .hamburger-item.logout { color: #f6a6a6; }
     .login-center { flex: 1; display: flex; align-items: center; justify-content: center; z-index: 2; }
+
     /* AJUSTE 1: Panel blanco transparente con título y subtítulo en blanco */
     .login-card { background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 30px; padding: 32px 24px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.45); color: #ffffff; }
     .login-card h2, .login-card p { color: #ffffff !important; }
+
     .role-btn { width: 100%; padding: 14px 18px; margin-top: 12px; border: none; border-radius: 999px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; }
     /* AJUSTE 2: Contenedores de ambos nombres con degradado entre gris y blanco */
     .btn-ayber { background: linear-gradient(135deg, #6e7378 0%, #ffffff 100%); color: #111111; border: 1px solid rgba(255, 255, 255, 0.55); }
     .btn-brithney { background: linear-gradient(135deg, #6e7378 0%, #ffffff 100%); color: #111111; border: 1px solid rgba(255, 255, 255, 0.55); }
-    #app-screen { display: none; flex-direction: column; width: 100%; height: 100%; min-height: 100dvh; background: var(--bg-app); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); position: fixed; inset: 0; }
+
+    #app-screen { display: none; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); position: relative; }
     .app-header { background: var(--bg-glass); height: 66px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); gap: 8px; }
     .header-left { display: flex; align-items: center; gap: 8px; }
-    #chat-container { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; background-color: var(--bg-app); background-size: cover; background-position: center; background-repeat: no-repeat; }
+    #chat-container { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; background-color: var(--bg-app); background-size: cover; background-position: center; background-repeat: no-repeat; }
     #chat-container.bg-ayber { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./ayb.png'); }
     #chat-container.bg-brithney { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./bri.png'); }
+
     /* Swipe-to-reply en mensajes */
     .msg-row { position: relative; display: flex; flex-direction: column; width: 100%; touch-action: pan-y; }
     .msg-row.out { align-items: flex-end; }
     .msg-row.in { align-items: flex-start; }
-    .msg-row.highlight-target .msg { box-shadow: 0 0 0 2px var(--accent-warm), 0 0 18px rgba(232, 146, 102, 0.55); transition: box-shadow 0.25s ease; }
     .reply-swipe-icon { position: absolute; top: 50%; transform: translateY(-50%) scale(0.7); width: 28px; height: 28px; border-radius: 50%; background: rgba(29, 24, 21, 0.85); border: 1px solid var(--border-subtle); color: var(--accent-warm); display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; }
     .msg-row.in .reply-swipe-icon { left: 4px; }
     .msg-row.out .reply-swipe-icon { right: 4px; }
     .msg-row.swiping .reply-swipe-icon { opacity: 1; transform: translateY(-50%) scale(1); }
+
     .msg { width: fit-content; max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 15px; word-break: break-word; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
     .msg.dragging { transition: none; }
     .msg.out { align-self: flex-end; background: var(--msg-out); color: #fff8f3; }
     .msg.in { align-self: flex-start; background: var(--msg-in); border: 1px solid var(--border-subtle); }
     .msg-body { white-space: pre-wrap; }
     .msg-image { display: block; max-width: 240px; max-height: 300px; width: auto; height: auto; border-radius: 12px; margin-bottom: 6px; object-fit: cover; cursor: pointer; }
+    .msg-audio { display: block; width: 220px; max-width: 100%; height: 36px; margin-bottom: 6px; }
     .msg-sender { font-size: 11px; font-weight: 600; color: var(--accent-pink); margin-bottom: 2px; }
     .msg.out .msg-sender { display: none; }
-    .msg-quote { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.24); border-left: 3px solid var(--accent-warm); border-radius: 8px; padding: 5px 8px; margin-bottom: 6px; font-size: 12.5px; cursor: pointer; }
-    .msg-quote:active { opacity: 0.78; }
-    .msg-quote-thumb { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
-    .msg-quote-body { min-width: 0; flex: 1; }
+    .msg-quote { background: rgba(0, 0, 0, 0.24); border-left: 3px solid var(--accent-warm); border-radius: 8px; padding: 5px 8px; margin-bottom: 6px; font-size: 12.5px; }
     .msg-quote-author { font-weight: 700; font-size: 11px; color: var(--accent-pink); margin-bottom: 1px; }
     .msg-quote-text { opacity: 0.92; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
     .msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 10.5px; opacity: 0.78; margin-top: 4px; }
     .msg-delete-btn { background: transparent; border: none; color: inherit; font-size: 12px; cursor: pointer; opacity: 0.75; padding: 0 2px; line-height: 1; }
     .msg-delete-btn:active { opacity: 1; }
+
     /* Barra de cita activa encima del input */
     .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-warm); }
     .reply-bar.open { display: flex; }
-    .reply-bar-thumb { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0; display: none; }
-    .reply-bar-thumb.visible { display: block; }
     .reply-bar-content { flex: 1; min-width: 0; }
     .reply-bar-author { font-size: 12px; font-weight: 700; color: var(--accent-warm); }
     .reply-bar-text { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .reply-bar-close { background: transparent; border: none; color: var(--text-secondary); font-size: 18px; width: 28px; height: 28px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+
     .chat-input-bar { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); }
     .media-btn { width: 40px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-main); font-size: 20px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .media-btn.recording { background: #8f2424; border-color: #ff7b7b; color: #ffffff; }
     .attach-menu { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 66px); left: 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 6px; display: none; flex-direction: column; gap: 4px; z-index: 980; box-shadow: 0 14px 32px rgba(0,0,0,0.55); min-width: 155px; }
     .attach-menu.open { display: flex; }
     .attach-menu-item { background: transparent; border: none; color: var(--text-main); padding: 11px 14px; border-radius: 12px; text-align: left; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 10px; }
@@ -107,6 +118,7 @@ EL PPEPE<!DOCTYPE html>
     .system-alert-text { font-size: 13.5px; line-height: 1.4; color: #d6d0cc; }
     .system-alert-btn { width: 100%; padding: 13px 16px; background: transparent; border: none; border-top: 1px solid rgba(255, 255, 255, 0.12); color: #5eb8ff; font-size: 15.5px; font-weight: 600; cursor: pointer; }
     .system-alert-btn:active { background: rgba(255, 255, 255, 0.08); }
+
     /* Visor de imagen integrado (sin salir de la app ni zoom forzado) */
     #image-viewer-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.96); display: none; flex-direction: column; z-index: 1600; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     #image-viewer-modal.open { display: flex; }
@@ -126,7 +138,7 @@ EL PPEPE<!DOCTYPE html>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
           </svg>
         </button>
-        <div><h2 style="color:#f3f4f6">CAH PERROS</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
+        <div><h2 style="color:#f3f4f6">Clima</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
       </div>
       <div class="scanner-pill" id="scanner-badge">Actualizado</div>
     </div>
@@ -138,7 +150,7 @@ EL PPEPE<!DOCTYPE html>
       <h1 id="scanner-title" style="font-size:21px;color:#f3f4f6">Pronóstico local</h1>
       <p id="scanner-sub" style="font-size:13.5px;color:#9fb0c0;max-width:310px">Estado actual del tiempo en Aucayacu.</p>
       <div class="weather-meta-card">
-        <div id="log-1">• PUTA APP DE MIERDA: --°C</div>
+        <div id="log-1">• Sensación térmica: --°C</div>
         <div id="log-2">• Humedad relativa: --%</div>
         <div id="log-3">• Viento: -- km/h</div>
       </div>
@@ -146,9 +158,11 @@ EL PPEPE<!DOCTYPE html>
     </div>
     <div id="scanner-hint" style="text-align:center;font-size:12px;color:#6e7681"></div>
   </div>
+
   <div id="login-screen">
     <!-- El canvas que animará los corazones y frases en blanco sobre fondo negro -->
     <canvas id="love-bg-canvas"></canvas>
+
     <div class="login-topbar">
       <button class="nav-chip-btn" type="button" onclick="goBack()">← Atrás</button>
       <div class="login-center-slot">
@@ -157,8 +171,14 @@ EL PPEPE<!DOCTYPE html>
       <div class="login-spacer"></div>
     </div>
     <div class="hamburger-drawer" id="hamburger-menu" role="menu">
-      <button class="hamburger-item" type="button" onclick="handleUploadPhotoClick()"><span>📷 Subir fotos</span><span>🔒</span></button>
-      <button class="hamburger-item logout" type="button" onclick="logoutSession()"><span>Cerrar sesión</span><span>↩</span></button>
+      <button class="hamburger-item" type="button" onclick="handleUploadPhotoClick()">
+        <span>📷 Subir fotos</span>
+        <span>🔒</span>
+      </button>
+      <button class="hamburger-item logout" type="button" onclick="logoutSession()">
+        <span>Cerrar sesión</span>
+        <span>↩</span>
+      </button>
     </div>
     <div class="login-center">
       <div class="login-card">
@@ -170,6 +190,7 @@ EL PPEPE<!DOCTYPE html>
       </div>
     </div>
   </div>
+
   <div id="app-screen">
     <header class="app-header">
       <div class="header-left">
@@ -177,13 +198,12 @@ EL PPEPE<!DOCTYPE html>
         <div style="font-size:20px">🐷</div>
         <div>
           <h3 id="chat-title" style="font-size:15.5px">WhatsApp Chanchito</h3>
-          <span id="chat-subtitle" class="sync-status">texto + fotos</span>
+          <span id="chat-subtitle" class="sync-status">texto + fotos + voz</span>
         </div>
       </div>
     </header>
     <main id="chat-container"></main>
     <div class="reply-bar" id="reply-bar">
-      <img class="reply-bar-thumb" id="reply-bar-thumb" src="" alt="Vista previa">
       <div class="reply-bar-content">
         <div class="reply-bar-author" id="reply-bar-author"></div>
         <div class="reply-bar-text" id="reply-bar-text"></div>
@@ -198,10 +218,12 @@ EL PPEPE<!DOCTYPE html>
       <input id="gallery-input" type="file" accept="image/*" multiple style="display:none">
       <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none">
       <button class="media-btn" id="plus-btn" type="button" aria-label="Más opciones" onclick="toggleAttachMenu(event)">+</button>
+      <button class="media-btn" id="voice-btn" type="button" aria-label="Grabar audio" onclick="toggleVoiceRecording()">🎤</button>
       <textarea id="msg-input" rows="1" placeholder="Escribe un mensaje..." enterkeyhint="enter" autocomplete="off"></textarea>
       <button type="submit" id="send-btn">➤</button>
     </form>
   </div>
+
   <div id="image-viewer-modal" role="dialog" aria-modal="true" aria-label="Vista previa de imagen">
     <div class="image-viewer-topbar">
       <button class="nav-chip-btn" type="button" onclick="closeImageViewer()">← Atrás</button>
@@ -214,6 +236,7 @@ EL PPEPE<!DOCTYPE html>
       <img id="image-viewer-img" src="" alt="Vista previa" onclick="event.stopPropagation()">
     </div>
   </div>
+
   <div id="system-alert-backdrop" role="dialog" aria-modal="true" aria-labelledby="system-alert-title">
     <div class="system-alert-card">
       <div class="system-alert-body">
@@ -223,6 +246,7 @@ EL PPEPE<!DOCTYPE html>
       <button class="system-alert-btn" type="button" onclick="closeSystemAlert()">Entendido</button>
     </div>
   </div>
+
   <script>
     // ================= CONFIGURACIÓN FIREBASE + SUPABASE STORAGE =================
     const FIREBASE_DB_URL = 'https://ayber-y-brith-default-rtdb.firebaseio.com';
@@ -233,6 +257,7 @@ EL PPEPE<!DOCTYPE html>
     const FALLBACK_POLL_MS = 8000;
     const PHOTO_LOCK_MESSAGE = 'No tan rápido chiquitita, esto está bloqueado hasta el 1 de abril del 2027.';
     const SESSION_KEY = 'chanchito_active_session';
+
     let currentUser = null;
     let currentScreen = 'scanner';
     let tapCount = 0;
@@ -244,16 +269,17 @@ EL PPEPE<!DOCTYPE html>
     let reconnectTimer = null;
     let lastRenderedSignature = null;
     let messagesMap = new Map();
-    let pendingMessagesMap = new Map();
-    let isFetchingMessages = false;
-    let highlightTimer = null;
     let ignoreNextPopstate = false;
     let replyingTo = null;
     let wasBackgrounded = false;
     let blurResetTimer = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingVoice = false;
     let isPickingMedia = false;
     let pickMediaGuardTimer = null;
     let currentViewerUrl = '';
+
     const fakeErrorScreen = document.getElementById('fake-error-screen');
     const secretLogoBtn = document.getElementById('secret-logo-btn');
     const startScanBtn = document.getElementById('start-scan-btn');
@@ -267,114 +293,386 @@ EL PPEPE<!DOCTYPE html>
     const systemAlertBackdrop = document.getElementById('system-alert-backdrop');
     const systemAlertText = document.getElementById('system-alert-text');
     const replyBar = document.getElementById('reply-bar');
-    const replyBarThumb = document.getElementById('reply-bar-thumb');
     const replyBarAuthor = document.getElementById('reply-bar-author');
     const replyBarText = document.getElementById('reply-bar-text');
     const msgInput = document.getElementById('msg-input');
     const galleryInput = document.getElementById('gallery-input');
     const cameraInput = document.getElementById('camera-input');
+    const voiceBtn = document.getElementById('voice-btn');
     const imageViewerModal = document.getElementById('image-viewer-modal');
     const imageViewerImg = document.getElementById('image-viewer-img');
     const downloadImageBtn = document.getElementById('download-image-btn');
+
     const localMsgsKey = () => `chanchito_msgs_${currentUser || 'guest'}`;
-    function syncViewportHeight() {
-      const vv = window.visualViewport;
-      const baseH = window.innerHeight;
-      const keyboardOpen = vv && vv.height < baseH - 60;
-      const h = keyboardOpen ? Math.round(vv.height) : baseH;
-      const top = keyboardOpen ? Math.round(vv.offsetTop) : 0;
-      if (appScreen && appScreen.style.display !== 'none') {
-        appScreen.style.height = h + 'px';
-        appScreen.style.top = top + 'px';
-        appScreen.style.bottom = '0px';
-        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+    function setPickingMedia(active, ms = 12000) {
+      isPickingMedia = active;
+      clearTimeout(pickMediaGuardTimer);
+      if (active) {
+        pickMediaGuardTimer = setTimeout(() => {
+          isPickingMedia = false;
+        }, ms);
       }
     }
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncViewportHeight);
-      window.visualViewport.addEventListener('scroll', syncViewportHeight);
-    }
-    msgInput.addEventListener('focus', () => {
-      syncViewportHeight();
-      setTimeout(() => { syncViewportHeight(); msgInput.scrollIntoView({ block: 'nearest' }); chatContainer.scrollTop = chatContainer.scrollHeight; }, 220);
-      setTimeout(() => { syncViewportHeight(); chatContainer.scrollTop = chatContainer.scrollHeight; }, 480);
-    });
-    function setPickingMedia(active, ms = 12000) { isPickingMedia = active; clearTimeout(pickMediaGuardTimer); if (active) { pickMediaGuardTimer = setTimeout(() => { isPickingMedia = false; }, ms); } }
+
     function closeAttachMenu() { attachMenu.classList.remove('open'); }
-    function toggleAttachMenu(e) { if (e) e.stopPropagation(); attachMenu.classList.toggle('open'); }
-    function openImageViewer(url) { if (!url) return; currentViewerUrl = url; imageViewerImg.src = url; imageViewerModal.classList.add('open'); try { history.pushState({ screen: 'image-viewer', guard: true }, ''); } catch (e) {} }
-    function closeImageViewer(fromPopstate = false) { if (!imageViewerModal.classList.contains('open')) return; imageViewerModal.classList.remove('open'); imageViewerImg.src = ''; currentViewerUrl = ''; if (!fromPopstate) { try { if (history.state && history.state.screen === 'image-viewer') { ignoreNextPopstate = true; history.back(); } } catch (e) {} } }
-    function getDownloadFilenameFromUrl(url) { try { const clean = url.split('?')[0]; const part = clean.substring(clean.lastIndexOf('/') + 1); return part && /\.[a-z0-9]{2,5}$/i.test(part) ? part : `chanchito_${Date.now()}.jpg`; } catch (e) { return `chanchito_${Date.now()}.jpg`; } }
-    async function downloadCurrentImage() { if (!currentViewerUrl) return; const url = currentViewerUrl; const filename = getDownloadFilenameFromUrl(url); const prevLabel = downloadImageBtn.textContent; downloadImageBtn.disabled = true; downloadImageBtn.textContent = 'Descargando...'; setPickingMedia(true, 1800); try { const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error('fetch failed'); const blob = await res.blob(); const blobUrl = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = blobUrl; link.download = filename; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(blobUrl), 4000); } catch (err) { const link = document.createElement('a'); link.href = url; link.download = filename; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } finally { setTimeout(() => setPickingMedia(false), 1200); downloadImageBtn.disabled = false; downloadImageBtn.textContent = prevLabel; } }
-    function autoResizeInput() { msgInput.style.height = 'auto'; msgInput.style.height = Math.min(msgInput.scrollHeight, 132) + 'px'; }
+    function toggleAttachMenu(e) {
+      if (e) e.stopPropagation();
+      attachMenu.classList.toggle('open');
+    }
+
+    function openImageViewer(url) {
+      if (!url) return;
+      currentViewerUrl = url;
+      imageViewerImg.src = url;
+      imageViewerModal.classList.add('open');
+      try { history.pushState({ screen: 'image-viewer', guard: true }, ''); } catch (e) {}
+    }
+
+    function closeImageViewer(fromPopstate = false) {
+      if (!imageViewerModal.classList.contains('open')) return;
+      imageViewerModal.classList.remove('open');
+      imageViewerImg.src = '';
+      currentViewerUrl = '';
+      if (!fromPopstate) {
+        try {
+          if (history.state && history.state.screen === 'image-viewer') {
+            ignoreNextPopstate = true;
+            history.back();
+          }
+        } catch (e) {}
+      }
+    }
+
+    function getDownloadFilenameFromUrl(url) {
+      try {
+        const clean = url.split('?')[0];
+        const part = clean.substring(clean.lastIndexOf('/') + 1);
+        return part && /\.[a-z0-9]{2,5}$/i.test(part) ? part : `chanchito_${Date.now()}.jpg`;
+      } catch (e) {
+        return `chanchito_${Date.now()}.jpg`;
+      }
+    }
+
+    async function downloadCurrentImage() {
+      if (!currentViewerUrl) return;
+      const url = currentViewerUrl;
+      const filename = getDownloadFilenameFromUrl(url);
+      const prevLabel = downloadImageBtn.textContent;
+      downloadImageBtn.disabled = true;
+      downloadImageBtn.textContent = 'Descargando...';
+      setPickingMedia(true, 1800);
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('fetch failed');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+      } catch (err) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        setTimeout(() => setPickingMedia(false), 1200);
+        downloadImageBtn.disabled = false;
+        downloadImageBtn.textContent = prevLabel;
+      }
+    }
+
+    function autoResizeInput() {
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 132) + 'px';
+    }
     msgInput.addEventListener('input', autoResizeInput);
-    function setReplyTarget(msg) { if (!msg) return; const imgUrl = msg.imageUrl ? String(msg.imageUrl) : ''; replyingTo = { id: msg.id || '', firebaseKey: msg.firebaseKey || '', sender: msg.sender, text: msg.text || (imgUrl ? '📷 Foto' : ''), imageUrl: imgUrl }; replyBarAuthor.textContent = `Respondiendo a ${msg.sender || 'mensaje'}`; replyBarText.textContent = replyingTo.text; if (imgUrl) { replyBarThumb.src = imgUrl; replyBarThumb.classList.add('visible'); } else { replyBarThumb.src = ''; replyBarThumb.classList.remove('visible'); } replyBar.classList.add('open'); msgInput.focus(); }
-    function clearReplyTarget() { replyingTo = null; replyBar.classList.remove('open'); replyBarThumb.src = ''; replyBarThumb.classList.remove('visible'); replyBarAuthor.textContent = ''; replyBarText.textContent = ''; }
-    function showSystemAlert(text) { systemAlertText.textContent = text; systemAlertBackdrop.classList.add('open'); }
-    function closeSystemAlert() { systemAlertBackdrop.classList.remove('open'); }
+
+    function setReplyTarget(msg) {
+      if (!msg) return;
+      replyingTo = {
+        id: msg.firebaseKey || msg.id,
+        sender: msg.sender,
+        text: msg.text || (msg.imageUrl ? '📷 Foto' : (msg.audioData ? '🎤 Audio de voz' : ''))
+      };
+      replyBarAuthor.textContent = `Respondiendo a ${msg.sender || 'mensaje'}`;
+      replyBarText.textContent = replyingTo.text;
+      replyBar.classList.add('open');
+      msgInput.focus();
+    }
+
+    function clearReplyTarget() {
+      replyingTo = null;
+      replyBar.classList.remove('open');
+      replyBarAuthor.textContent = '';
+      replyBarText.textContent = '';
+    }
+
+    function showSystemAlert(text) {
+      systemAlertText.textContent = text;
+      systemAlertBackdrop.classList.add('open');
+    }
+
+    function closeSystemAlert() {
+      systemAlertBackdrop.classList.remove('open');
+    }
+
     function closeHamburgerMenu() { hamburgerMenu.classList.remove('open'); }
     function toggleHamburgerMenu(e) { if (e) e.stopPropagation(); hamburgerMenu.classList.toggle('open'); }
     function handleUploadPhotoClick() { closeHamburgerMenu(); showSystemAlert(PHOTO_LOCK_MESSAGE); }
     function logoutSession() { closeHamburgerMenu(); resetToInitialScreen(); }
-    document.addEventListener('click', (e) => { if (!hamburgerMenu.contains(e.target) && e.target.id !== 'hamburger-btn') closeHamburgerMenu(); if (!attachMenu.contains(e.target) && e.target !== plusBtn) closeAttachMenu(); });
-    function setScreen(screen, pushHistory = true) { closeHamburgerMenu(); closeAttachMenu(); currentScreen = screen; fakeErrorScreen.style.display = screen === 'scanner' ? 'flex' : 'none'; loginScreen.style.display = screen === 'login' ? 'flex' : 'none'; appScreen.style.display = screen === 'chat' ? 'flex' : 'none'; if (screen === 'chat') { syncViewportHeight(); lastRenderedSignature = null; startRealtimeSync(); } else { closeImageViewer(true); stopRealtimeSync(); } if (screen === 'login') { initLoveBackground(); } else { stopLoveBackground(); } if (pushHistory) { try { history.pushState({ screen, guard: true }, ''); } catch (e) {} } }
-    function resetToInitialScreen() { clearTimeout(blurResetTimer); blurResetTimer = null; setPickingMedia(false); closeAttachMenu(); closeImageViewer(true); currentUser = null; clearReplyTarget(); chatContainer.classList.remove('bg-ayber', 'bg-brithney'); lastRenderedSignature = null; messagesMap.clear(); pendingMessagesMap.clear(); isScanning = false; startScanBtn.disabled = false; startScanBtn.textContent = 'Actualizar clima'; try { localStorage.removeItem(SESSION_KEY); sessionStorage.clear(); } catch (e) {} stopRealtimeSync(); stopLoveBackground(); setScreen('scanner', false); loadAucayacuWeather(); }
-    function returnToChanchitoLogin() { setPickingMedia(false); closeAttachMenu(); closeImageViewer(true); currentUser = null; clearReplyTarget(); chatContainer.classList.remove('bg-ayber', 'bg-brithney'); lastRenderedSignature = null; messagesMap.clear(); pendingMessagesMap.clear(); try { localStorage.removeItem(SESSION_KEY); } catch (e) {} stopRealtimeSync(); setScreen('login', true); }
-    function confirmExitToScanner() { const ok = window.confirm('¿Estás seguro que quieres salir?'); if (ok) { resetToInitialScreen(); return true; } return false; }
-    function goBack() { if (imageViewerModal.classList.contains('open')) return closeImageViewer(); if (systemAlertBackdrop.classList.contains('open')) return closeSystemAlert(); if (attachMenu.classList.contains('open')) return closeAttachMenu(); if (hamburgerMenu.classList.contains('open')) return closeHamburgerMenu(); if (currentScreen === 'chat') { returnToChanchitoLogin(); return; } if (currentScreen === 'login') { if (confirmExitToScanner()) return; try { history.pushState({ screen: 'login', guard: true }, ''); } catch (e) {} } }
-    window.addEventListener('popstate', () => { closeHamburgerMenu(); closeAttachMenu(); if (ignoreNextPopstate) { ignoreNextPopstate = false; return; } if (imageViewerModal.classList.contains('open')) { closeImageViewer(true); return; } if (currentScreen === 'scanner') { return; } if (currentScreen === 'chat') { returnToChanchitoLogin(); return; } if (confirmExitToScanner()) { return; } ignoreNextPopstate = true; try { history.pushState({ screen: 'login', guard: true }, ''); } catch (e) {} });
-    function mapWeatherCode(code) { if (code === 0) return 'Despejado'; if (code === 1 || code === 2) return 'Soleado parcial'; if (code === 3) return 'Nublado'; if (code === 45 || code === 48) return 'Neblina'; if (code >= 51 && code <= 67) return 'Llovizna'; if (code >= 71 && code <= 86) return 'Chubascos'; if (code >= 95) return 'Tormenta'; return 'Templado'; }
-    function applyFallbackWeather() { const options = [ { temp: 31, feels: 34, hum: 72, wind: 9, label: 'Soleado' }, { temp: 29, feels: 32, hum: 78, wind: 11, label: 'Nublado parcial' }, { temp: 27, feels: 30, hum: 85, wind: 14, label: 'Lluvia ligera' } ]; const pick = options[Math.floor(Math.random() * options.length)]; document.getElementById('radar-percent').textContent = pick.temp + '°'; document.getElementById('radar-status').textContent = pick.label; document.getElementById('scanner-title').textContent = 'Clima en Aucayacu'; document.getElementById('scanner-badge').textContent = 'Respaldo'; document.getElementById('log-1').textContent = `• Sensación térmica: ${pick.feels}°C`; document.getElementById('log-2').textContent = `• Humedad relativa: ${pick.hum}%`; document.getElementById('log-3').textContent = `• Viento: ${pick.wind} km/h`; }
-    async function loadAucayacuWeather() { if (isScanning) return; isScanning = true; startScanBtn.disabled = true; startScanBtn.textContent = 'Consultando...'; document.getElementById('radar-status').textContent = 'Actualizando'; try { const url = 'https://api.open-meteo.com/v1/forecast?latitude=-8.9308&longitude=-76.0422&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FLima'; const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error('weather error'); const data = await res.json(); const cur = data && data.current; if (!cur) throw new Error('no current'); const temp = Math.round(cur.temperature_2m); const feels = Math.round(cur.apparent_temperature); const hum = Math.round(cur.relative_humidity_2m); const wind = Math.round(cur.wind_speed_10m); const desc = mapWeatherCode(Number(cur.weather_code)); document.getElementById('radar-percent').textContent = temp + '°'; document.getElementById('radar-status').textContent = desc; document.getElementById('scanner-title').textContent = `${desc} en Aucayacu`; document.getElementById('scanner-badge').textContent = 'En vivo'; document.getElementById('log-1').textContent = `• Sensación térmica: ${feels}°C`; document.getElementById('log-2').textContent = `• Humedad relativa: ${hum}%`; document.getElementById('log-3').textContent = `• Viento: ${wind} km/h`; } catch (err) { applyFallbackWeather(); } finally { isScanning = false; startScanBtn.disabled = false; startScanBtn.textContent = 'Actualizar clima'; } }
+
+    document.addEventListener('click', (e) => {
+      if (!hamburgerMenu.contains(e.target) && e.target.id !== 'hamburger-btn') closeHamburgerMenu();
+      if (!attachMenu.contains(e.target) && e.target !== plusBtn) closeAttachMenu();
+    });
+
+    function setScreen(screen, pushHistory = true) {
+      closeHamburgerMenu();
+      closeAttachMenu();
+      currentScreen = screen;
+      fakeErrorScreen.style.display = screen === 'scanner' ? 'flex' : 'none';
+      loginScreen.style.display = screen === 'login' ? 'flex' : 'none';
+      appScreen.style.display = screen === 'chat' ? 'flex' : 'none';
+      if (screen === 'chat') {
+        lastRenderedSignature = null;
+        startRealtimeSync();
+      } else {
+        closeImageViewer(true);
+        stopVoiceRecording(true);
+        stopRealtimeSync();
+      }
+      if (screen === 'login') {
+        initLoveBackground();
+      } else {
+        stopLoveBackground();
+      }
+      if (pushHistory) {
+        try { history.pushState({ screen, guard: true }, ''); } catch (e) {}
+      }
+    }
+
+    function resetToInitialScreen() {
+      clearTimeout(blurResetTimer);
+      blurResetTimer = null;
+      setPickingMedia(false);
+      closeAttachMenu();
+      closeImageViewer(true);
+      stopVoiceRecording(true);
+      currentUser = null;
+      clearReplyTarget();
+      chatContainer.classList.remove('bg-ayber', 'bg-brithney');
+      lastRenderedSignature = null;
+      messagesMap.clear();
+      isScanning = false;
+      startScanBtn.disabled = false;
+      startScanBtn.textContent = 'Actualizar clima';
+      try { localStorage.removeItem(SESSION_KEY); sessionStorage.clear(); } catch (e) {}
+      stopRealtimeSync();
+      stopLoveBackground();
+      setScreen('scanner', false);
+      loadAucayacuWeather();
+    }
+
+    function returnToChanchitoLogin() {
+      setPickingMedia(false);
+      closeAttachMenu();
+      closeImageViewer(true);
+      stopVoiceRecording(true);
+      currentUser = null;
+      clearReplyTarget();
+      chatContainer.classList.remove('bg-ayber', 'bg-brithney');
+      lastRenderedSignature = null;
+      messagesMap.clear();
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      stopRealtimeSync();
+      setScreen('login', true);
+    }
+
+    function confirmExitToScanner() {
+      const ok = window.confirm('¿Estás seguro que quieres salir?');
+      if (ok) {
+        resetToInitialScreen();
+        return true;
+      }
+      return false;
+    }
+
+    function goBack() {
+      if (imageViewerModal.classList.contains('open')) return closeImageViewer();
+      if (systemAlertBackdrop.classList.contains('open')) return closeSystemAlert();
+      if (attachMenu.classList.contains('open')) return closeAttachMenu();
+      if (hamburgerMenu.classList.contains('open')) return closeHamburgerMenu();
+      if (currentScreen === 'chat') {
+        returnToChanchitoLogin();
+        return;
+      }
+      if (currentScreen === 'login') {
+        if (confirmExitToScanner()) return;
+        try { history.pushState({ screen: 'login', guard: true }, ''); } catch (e) {}
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      closeHamburgerMenu();
+      closeAttachMenu();
+      if (ignoreNextPopstate) {
+        ignoreNextPopstate = false;
+        return;
+      }
+      if (imageViewerModal.classList.contains('open')) {
+        closeImageViewer(true);
+        return;
+      }
+      if (currentScreen === 'scanner') {
+        return;
+      }
+      if (currentScreen === 'chat') {
+        returnToChanchitoLogin();
+        return;
+      }
+      if (confirmExitToScanner()) {
+        return;
+      }
+      ignoreNextPopstate = true;
+      try { history.pushState({ screen: 'login', guard: true }, ''); } catch (e) {}
+    });
+
+    function mapWeatherCode(code) {
+      if (code === 0) return 'Despejado';
+      if (code === 1 || code === 2) return 'Soleado parcial';
+      if (code === 3) return 'Nublado';
+      if (code === 45 || code === 48) return 'Neblina';
+      if (code >= 51 && code <= 67) return 'Llovizna';
+      if (code >= 71 && code <= 86) return 'Chubascos';
+      if (code >= 95) return 'Tormenta';
+      return 'Templado';
+    }
+
+    function applyFallbackWeather() {
+      const options = [
+        { temp: 31, feels: 34, hum: 72, wind: 9, label: 'Soleado' },
+        { temp: 29, feels: 32, hum: 78, wind: 11, label: 'Nublado parcial' },
+        { temp: 27, feels: 30, hum: 85, wind: 14, label: 'Lluvia ligera' }
+      ];
+      const pick = options[Math.floor(Math.random() * options.length)];
+      document.getElementById('radar-percent').textContent = pick.temp + '°';
+      document.getElementById('radar-status').textContent = pick.label;
+      document.getElementById('scanner-title').textContent = 'Clima en Aucayacu';
+      document.getElementById('scanner-badge').textContent = 'Respaldo';
+      document.getElementById('log-1').textContent = `• Sensación térmica: ${pick.feels}°C`;
+      document.getElementById('log-2').textContent = `• Humedad relativa: ${pick.hum}%`;
+      document.getElementById('log-3').textContent = `• Viento: ${pick.wind} km/h`;
+    }
+
+    async function loadAucayacuWeather() {
+      if (isScanning) return;
+      isScanning = true;
+      startScanBtn.disabled = true;
+      startScanBtn.textContent = 'Consultando...';
+      document.getElementById('radar-status').textContent = 'Actualizando';
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=-8.9308&longitude=-76.0422&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FLima';
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('weather error');
+        const data = await res.json();
+        const cur = data && data.current;
+        if (!cur) throw new Error('no current');
+        const temp = Math.round(cur.temperature_2m);
+        const feels = Math.round(cur.apparent_temperature);
+        const hum = Math.round(cur.relative_humidity_2m);
+        const wind = Math.round(cur.wind_speed_10m);
+        const desc = mapWeatherCode(Number(cur.weather_code));
+
+        document.getElementById('radar-percent').textContent = temp + '°';
+        document.getElementById('radar-status').textContent = desc;
+        document.getElementById('scanner-title').textContent = `${desc} en Aucayacu`;
+        document.getElementById('scanner-badge').textContent = 'En vivo';
+        document.getElementById('log-1').textContent = `• Sensación térmica: ${feels}°C`;
+        document.getElementById('log-2').textContent = `• Humedad relativa: ${hum}%`;
+        document.getElementById('log-3').textContent = `• Viento: ${wind} km/h`;
+      } catch (err) {
+        applyFallbackWeather();
+      } finally {
+        isScanning = false;
+        startScanBtn.disabled = false;
+        startScanBtn.textContent = 'Actualizar clima';
+      }
+    }
     startScanBtn.addEventListener('click', loadAucayacuWeather);
-    function registerSecretTap() { tapCount++; clearTimeout(tapTimer); if (tapCount >= 4) { tapCount = 0; isScanning = false; setScreen('login'); } else { tapTimer = setTimeout(() => { tapCount = 0; }, 1500); } }
+
+    function registerSecretTap() {
+      tapCount++; clearTimeout(tapTimer);
+      if (tapCount >= 4) {
+        tapCount = 0; isScanning = false; setScreen('login');
+      } else {
+        tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+      }
+    }
     secretLogoBtn.addEventListener('touchend', (e) => { e.preventDefault(); lastTouchEnd = Date.now(); registerSecretTap(); }, { passive: false });
     secretLogoBtn.addEventListener('click', () => { if (Date.now() - lastTouchEnd >= 400) registerSecretTap(); });
-    function loginAs(user) { currentUser = user; clearReplyTarget(); chatContainer.classList.remove('bg-ayber', 'bg-brithney'); if (user === 'Ayber') chatContainer.classList.add('bg-ayber'); if (user === 'Brithney') chatContainer.classList.add('bg-brithney'); messagesMap.clear(); pendingMessagesMap.clear(); try { localStorage.setItem(SESSION_KEY, user); } catch (e) {} document.getElementById('chat-title').textContent = user; chatSubtitle.textContent = getCleanDbUrl() ? 'conectando en vivo...' : 'modo local (sin nube)'; setScreen('chat'); }
+
+    function loginAs(user) {
+      currentUser = user;
+      clearReplyTarget();
+      chatContainer.classList.remove('bg-ayber', 'bg-brithney');
+      if (user === 'Ayber') chatContainer.classList.add('bg-ayber');
+      if (user === 'Brithney') chatContainer.classList.add('bg-brithney');
+      messagesMap.clear();
+      try { localStorage.setItem(SESSION_KEY, user); } catch (e) {}
+      document.getElementById('chat-title').textContent = user;
+      chatSubtitle.textContent = getCleanDbUrl() ? 'conectando en vivo...' : 'modo local (sin nube)';
+      setScreen('chat');
+    }
+
     function getCleanDbUrl() { return FIREBASE_DB_URL.trim().replace(/\/+$/, ''); }
     function getMessagesEndpoint() { return `${getCleanDbUrl()}/rooms/${encodeURIComponent(ROOM_ID)}/messages.json`; }
-    function normalizeMessage(key, val) { if (!val || typeof val !== 'object') return null; const replyTo = (val.replyTo && typeof val.replyTo === 'object') ? { id: val.replyTo.id || '', firebaseKey: val.replyTo.firebaseKey || '', sender: String(val.replyTo.sender || ''), text: String(val.replyTo.text || ''), imageUrl: val.replyTo.imageUrl ? String(val.replyTo.imageUrl) : '' } : null; return { firebaseKey: key, id: Number(val.id) || 0, sender: String(val.sender || ''), text: String(val.text || ''), imageUrl: val.imageUrl ? String(val.imageUrl) : '', time: String(val.time || ''), replyTo }; }
-    function reconcilePendingMessages() {
-      if (!pendingMessagesMap.size) return;
-      const serverIds = new Set(Array.from(messagesMap.values()).map(m => String(m.id)));
-      const serverKeys = new Set(Array.from(messagesMap.keys()));
-      pendingMessagesMap.forEach((pMsg, tempKey) => {
-        const confirmedById = pMsg.id && serverIds.has(String(pMsg.id));
-        const confirmedByKey = pMsg.firebaseKey && serverKeys.has(pMsg.firebaseKey);
-        if (confirmedById || confirmedByKey) {
-          pendingMessagesMap.delete(tempKey);
-        }
-      });
+
+    function normalizeMessage(key, val) {
+      if (!val || typeof val !== 'object') return null;
+      const replyTo = (val.replyTo && typeof val.replyTo === 'object')
+        ? {
+            id: val.replyTo.id || '',
+            sender: String(val.replyTo.sender || ''),
+            text: String(val.replyTo.text || '')
+          }
+        : null;
+      return {
+        firebaseKey: key,
+        id: Number(val.id) || 0,
+        sender: String(val.sender || ''),
+        text: String(val.text || ''),
+        imageUrl: val.imageUrl ? String(val.imageUrl) : '',
+        audioData: val.audioData ? String(val.audioData) : '',
+        time: String(val.time || ''),
+        replyTo
+      };
     }
-    function getMergedMessagesList() {
-      reconcilePendingMessages();
-      const combined = new Map();
-      messagesMap.forEach((msg, key) => {
-        const dedupeKey = msg.id ? `id_${msg.id}` : `key_${key}`;
-        combined.set(dedupeKey, msg);
-      });
-      pendingMessagesMap.forEach((msg, key) => {
-        const dedupeKey = msg.id ? `id_${msg.id}` : `key_${key}`;
-        if (!combined.has(dedupeKey)) {
-          combined.set(dedupeKey, msg);
-        }
-      });
-      return Array.from(combined.values());
-    }
+
     function applyStreamEvent(eventType, rawData) {
-      let payload; try { payload = JSON.parse(rawData); } catch (e) { return; }
+      let payload;
+      try { payload = JSON.parse(rawData); } catch (e) { return; }
       if (!payload) return;
+
       const path = String(payload.path || '/');
       const data = payload.data;
+
       if (path === '/') {
-        const nextMap = new Map();
+        messagesMap.clear();
         if (data && typeof data === 'object') {
           Object.entries(data).forEach(([k, v]) => {
             const msg = normalizeMessage(k, v);
-            if (msg) nextMap.set(k, msg);
+            if (msg) messagesMap.set(k, msg);
           });
         }
-        messagesMap = nextMap;
       } else {
         const cleanParts = path.replace(/^\/+|\/+$/g, '').split('/');
         const key = cleanParts[0];
@@ -385,166 +683,715 @@ EL PPEPE<!DOCTYPE html>
           const msg = normalizeMessage(key, data);
           if (msg) messagesMap.set(key, msg);
         } else {
-          const existing = messagesMap.get(key) || { firebaseKey: key, id: 0, sender: '', text: '', imageUrl: '', time: '', replyTo: null };
+          const existing = messagesMap.get(key) || { firebaseKey: key, id: 0, sender: '', text: '', imageUrl: '', audioData: '', time: '', replyTo: null };
           existing[cleanParts[1]] = data;
           messagesMap.set(key, existing);
         }
       }
-      renderMessages(getMergedMessagesList(), true);
+      renderMessages(Array.from(messagesMap.values()), true);
     }
-    function stopRealtimeSync() { clearInterval(pollTimer); clearTimeout(reconnectTimer); pollTimer = null; reconnectTimer = null; if (streamSource) { streamSource.close(); streamSource = null; } }
-    function startRealtimeSync() { stopRealtimeSync(); if (!currentUser || currentScreen !== 'chat') return; if (!getCleanDbUrl()) { renderMessages(readLocalMessages(), true); return; } syncAndRender(); if (typeof EventSource !== 'undefined') { try { streamSource = new EventSource(getMessagesEndpoint()); streamSource.addEventListener('put', (e) => { chatSubtitle.textContent = 'en vivo (texto + fotos)'; applyStreamEvent('put', e.data); }); streamSource.addEventListener('patch', (e) => { chatSubtitle.textContent = 'en vivo (texto + fotos)'; applyStreamEvent('patch', e.data); }); streamSource.addEventListener('delete', (e) => { applyStreamEvent('delete', e.data); }); streamSource.onerror = () => { chatSubtitle.textContent = 'reconectando...'; if (streamSource) { streamSource.close(); streamSource = null; } clearTimeout(reconnectTimer); reconnectTimer = setTimeout(() => { if (currentUser && currentScreen === 'chat') startRealtimeSync(); }, 2500); }; } catch (err) { chatSubtitle.textContent = 'nube activa'; } } pollTimer = setInterval(syncAndRender, FALLBACK_POLL_MS); }
-    document.addEventListener('visibilitychange', () => { if (isPickingMedia) return; if (document.hidden) { wasBackgrounded = true; if (currentScreen !== 'scanner') { resetToInitialScreen(); } } else if (wasBackgrounded) { wasBackgrounded = false; if (currentScreen !== 'scanner') { resetToInitialScreen(); } } });
-    window.addEventListener('blur', () => { if (isPickingMedia || currentScreen === 'scanner') return; clearTimeout(blurResetTimer); blurResetTimer = setTimeout(() => { if (isPickingMedia) return; if (document.hidden || !document.hasFocus()) { wasBackgrounded = true; resetToInitialScreen(); } }, 120); });
-    window.addEventListener('focus', () => { clearTimeout(blurResetTimer); if (isPickingMedia) return; if (wasBackgrounded && currentScreen !== 'scanner') { wasBackgrounded = false; resetToInitialScreen(); } });
-    window.addEventListener('pagehide', () => { if (isPickingMedia) return; wasBackgrounded = true; resetToInitialScreen(); });
-    window.addEventListener('pageshow', (e) => { if (isPickingMedia) return; if (e.persisted || wasBackgrounded) { wasBackgrounded = false; resetToInitialScreen(); } });
-    async function cloudGetMessages() {
-      if (isFetchingMessages) return getMergedMessagesList();
-      isFetchingMessages = true;
-      try {
-        const res = await fetch(getMessagesEndpoint(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('Error al leer mensajes');
-        const data = await res.json();
-        const nextMap = new Map();
-        if (data && typeof data === 'object') {
-          Object.entries(data).forEach(([k, v]) => {
-            const msg = normalizeMessage(k, v);
-            if (msg) nextMap.set(k, msg);
-          });
-        }
-        messagesMap = nextMap;
-        return getMergedMessagesList();
-      } finally {
-        isFetchingMessages = false;
+
+    function stopRealtimeSync() {
+      clearInterval(pollTimer);
+      clearTimeout(reconnectTimer);
+      pollTimer = null;
+      reconnectTimer = null;
+      if (streamSource) {
+        streamSource.close();
+        streamSource = null;
       }
     }
+
+    function startRealtimeSync() {
+      stopRealtimeSync();
+      if (!currentUser || currentScreen !== 'chat') return;
+
+      if (!getCleanDbUrl()) {
+        renderMessages(readLocalMessages(), true);
+        return;
+      }
+
+      syncAndRender();
+
+      if (typeof EventSource !== 'undefined') {
+        try {
+          streamSource = new EventSource(getMessagesEndpoint());
+          streamSource.addEventListener('put', (e) => {
+            chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
+            applyStreamEvent('put', e.data);
+          });
+          streamSource.addEventListener('patch', (e) => {
+            chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
+            applyStreamEvent('patch', e.data);
+          });
+          streamSource.addEventListener('delete', (e) => {
+            applyStreamEvent('delete', e.data);
+          });
+          streamSource.onerror = () => {
+            chatSubtitle.textContent = 'reconectando...';
+            if (streamSource) { streamSource.close(); streamSource = null; }
+            clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(() => {
+              if (currentUser && currentScreen === 'chat') startRealtimeSync();
+            }, 2500);
+          };
+        } catch (err) {
+          chatSubtitle.textContent = 'nube activa';
+        }
+      }
+
+      pollTimer = setInterval(syncAndRender, FALLBACK_POLL_MS);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (isPickingMedia) return;
+      if (document.hidden) {
+        wasBackgrounded = true;
+        if (currentScreen !== 'scanner') {
+          resetToInitialScreen();
+        }
+      } else if (wasBackgrounded) {
+        wasBackgrounded = false;
+        if (currentScreen !== 'scanner') {
+          resetToInitialScreen();
+        }
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (isPickingMedia || currentScreen === 'scanner') return;
+      clearTimeout(blurResetTimer);
+      blurResetTimer = setTimeout(() => {
+        if (isPickingMedia) return;
+        if (document.hidden || !document.hasFocus()) {
+          wasBackgrounded = true;
+          resetToInitialScreen();
+        }
+      }, 120);
+    });
+
+    window.addEventListener('focus', () => {
+      clearTimeout(blurResetTimer);
+      if (isPickingMedia) return;
+      if (wasBackgrounded && currentScreen !== 'scanner') {
+        wasBackgrounded = false;
+        resetToInitialScreen();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (isPickingMedia) return;
+      wasBackgrounded = true;
+      resetToInitialScreen();
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (isPickingMedia) return;
+      if (e.persisted || wasBackgrounded) {
+        wasBackgrounded = false;
+        resetToInitialScreen();
+      }
+    });
+
+    async function cloudGetMessages() {
+      const res = await fetch(getMessagesEndpoint(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('Error al leer mensajes');
+      const data = await res.json();
+      messagesMap.clear();
+      if (data && typeof data === 'object') {
+        Object.entries(data).forEach(([k, v]) => {
+          const msg = normalizeMessage(k, v);
+          if (msg) messagesMap.set(k, msg);
+        });
+      }
+      return Array.from(messagesMap.values());
+    }
+
     async function cloudPushMessage(msg) {
-      const tempKey = `pending_${msg.id}`;
-      pendingMessagesMap.set(tempKey, { ...msg, firebaseKey: tempKey });
-      renderMessages(getMergedMessagesList(), true);
       const res = await fetch(getMessagesEndpoint(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(msg)
       });
-      if (!res.ok) {
-        pendingMessagesMap.delete(tempKey);
-        renderMessages(getMergedMessagesList(), true);
-        throw new Error('Error al enviar mensaje');
-      }
+      if (!res.ok) throw new Error('Error al enviar mensaje');
       const result = await res.json().catch(() => null);
       if (result && result.name) {
         messagesMap.set(result.name, { ...msg, firebaseKey: result.name });
-        pendingMessagesMap.delete(tempKey);
-        renderMessages(getMergedMessagesList(), true);
+        renderMessages(Array.from(messagesMap.values()), true);
       }
-      setTimeout(() => {
-        if (currentUser && currentScreen === 'chat') {
-          syncAndRender();
-        }
-      }, 600);
       return result;
     }
-    async function deleteMessage(msg) { if (!msg || !currentUser) return; const ok = window.confirm('¿Borrar este mensaje para ambos?'); if (!ok) return; if (getCleanDbUrl() && msg.firebaseKey) { const endpoint = `${getCleanDbUrl()}/rooms/${encodeURIComponent(ROOM_ID)}/messages/${encodeURIComponent(msg.firebaseKey)}.json`; try { const res = await fetch(endpoint, { method: 'DELETE' }); if (!res.ok) throw new Error('delete error'); messagesMap.delete(msg.firebaseKey); pendingMessagesMap.delete(`pending_${msg.id}`); renderMessages(getMergedMessagesList(), true); } catch (err) { showSystemAlert('No se pudo borrar el mensaje.'); } } else { const msgs = readLocalMessages().filter(item => String(item.id) !== String(msg.id)); writeLocalMessages(msgs); renderMessages(msgs, true); } }
-    async function uploadImageToSupabase(file) { if (!file || file.size === 0) throw new Error('Archivo vacío o no legible'); const cleanUrl = SUPABASE_URL.trim().replace(/\/+$/, ''); const mimeType = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg'; const rawExt = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : ''; const ext = /^[a-z0-9]{2,5}$/.test(rawExt) ? rawExt : (mimeType.split('/')[1] || 'jpg'); const safeUser = String(currentUser || 'anon').toLowerCase().replace(/[^a-z0-9_-]/g, ''); const path = `${safeUser}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`; const uploadEndpoint = `${cleanUrl}/storage/v1/object/${encodeURIComponent(SUPABASE_BUCKET)}/${path}`; const res = await fetch(uploadEndpoint, { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': mimeType, 'x-upsert': 'true' }, body: file }); if (!res.ok) { const errText = await res.text().catch(() => ''); throw new Error(`HTTP ${res.status}: ${errText || 'Error al subir foto'}`); } return `${cleanUrl}/storage/v1/object/public/${encodeURIComponent(SUPABASE_BUCKET)}/${path}`; }
-    function openGalleryPicker() { if (!currentUser) return; closeAttachMenu(); setPickingMedia(true, 15000); galleryInput.value = ''; galleryInput.click(); }
-    function openCameraPicker() { if (!currentUser) return; closeAttachMenu(); setPickingMedia(true, 15000); cameraInput.value = ''; cameraInput.click(); }
-    async function handleSelectedPhotos(fileList) { const files = Array.from(fileList || []).filter(Boolean); if (!files.length || !currentUser) { setPickingMedia(false); return; } setPickingMedia(false); const caption = msgInput.value.trim(); const prevSubtitle = chatSubtitle.textContent; msgInput.value = ''; msgInput.style.height = 'auto'; const activeReply = replyingTo ? { ...replyingTo } : null; clearReplyTarget(); let uploadedCount = 0; const errors = []; for (let i = 0; i < files.length; i++) { const file = files[i]; chatSubtitle.textContent = files.length > 1 ? `subiendo foto ${i + 1} de ${files.length}...` : 'subiendo foto...'; try { const imageUrl = await uploadImageToSupabase(file); const msg = { id: Date.now() + i, sender: currentUser, text: uploadedCount === 0 ? caption : '', imageUrl, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), replyTo: uploadedCount === 0 ? activeReply : null }; if (getCleanDbUrl()) { await cloudPushMessage(msg); } else { const msgs = readLocalMessages(); msgs.push(msg); writeLocalMessages(msgs); renderMessages(msgs, true); } uploadedCount++; } catch (itemErr) { errors.push(`Foto ${i + 1}: ${itemErr && itemErr.message ? itemErr.message : 'error'}`); } } if (uploadedCount > 0) { chatSubtitle.textContent = 'en vivo (texto + fotos)'; } else { chatSubtitle.textContent = prevSubtitle; } if (errors.length > 0) { showSystemAlert(errors.join('\n')); } }
-    galleryInput.addEventListener('change', () => { if (galleryInput.files && galleryInput.files.length > 0) { handleSelectedPhotos(galleryInput.files); } else { setPickingMedia(false); } });
-    galleryInput.addEventListener('cancel', () => setPickingMedia(false));
-    cameraInput.addEventListener('change', () => { if (cameraInput.files && cameraInput.files.length > 0) { handleSelectedPhotos(cameraInput.files); } else { setPickingMedia(false); } });
-    cameraInput.addEventListener('cancel', () => setPickingMedia(false));
-    function readLocalMessages() { try { return JSON.parse(localStorage.getItem(localMsgsKey()) || '[]'); } catch (e) { return []; } }
-    function writeLocalMessages(msgs) { localStorage.setItem(localMsgsKey(), JSON.stringify(msgs)); }
-    async function syncAndRender() { if (!currentUser || currentScreen !== 'chat') return; try { const msgs = getCleanDbUrl() ? await cloudGetMessages() : readLocalMessages(); renderMessages(msgs); if (getCleanDbUrl() && chatSubtitle.textContent === 'conectando en vivo...') { chatSubtitle.textContent = 'en vivo (texto + fotos)'; } } catch (err) { chatSubtitle.textContent = 'sin conexión con nube'; } }
-    async function sendMessage(e) { e.preventDefault(); const text = msgInput.value.trim(); if (!text || !currentUser) return; const msg = { id: Date.now(), sender: currentUser, text, imageUrl: '', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), replyTo: replyingTo ? { ...replyingTo } : null }; msgInput.value = ''; msgInput.style.height = 'auto'; clearReplyTarget(); if (getCleanDbUrl()) { try { await cloudPushMessage(msg); chatSubtitle.textContent = 'en vivo (texto + fotos)'; } catch (err) { chatSubtitle.textContent = 'error al enviar'; } } else { const msgs = readLocalMessages(); msgs.push(msg); writeLocalMessages(msgs); renderMessages(msgs, true); } }
-    function escapeHtml(str) { return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    function scrollToQuotedMessage(replyId, replyKey, replyText, replySender) { const rows = Array.from(chatContainer.querySelectorAll('.msg-row')); let targetRow = null; if (replyKey) { targetRow = rows.find(r => r.dataset.firebaseKey === String(replyKey)) || null; } if (!targetRow && replyId) { targetRow = rows.find(r => r.dataset.msgId === String(replyId)) || null; } if (!targetRow && replyText) { targetRow = rows.find(r => { const bodyEl = r.querySelector('.msg-body'); const senderEl = r.querySelector('.msg-sender'); const sameText = bodyEl && bodyEl.textContent && bodyEl.textContent.trim() === String(replyText).trim(); const sameSender = !replySender || !senderEl || senderEl.textContent === replySender; return sameText && sameSender; }) || null; } if (!targetRow) { showSystemAlert('El mensaje original ya no está disponible.'); return; } targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' }); rows.forEach(r => r.classList.remove('highlight-target')); targetRow.classList.add('highlight-target'); clearTimeout(highlightTimer); highlightTimer = setTimeout(() => { targetRow.classList.remove('highlight-target'); }, 1800); }
-    function attachSwipeToReply(row, bubble, msg) { const threshold = 58; const maxOffset = 78; let startX = 0; let startY = 0; let currentX = 0; let tracking = false; let triggered = false; const onStart = (clientX, clientY) => { startX = clientX; startY = clientY; currentX = 0; tracking = true; triggered = false; bubble.classList.add('dragging'); }; const onMove = (clientX, clientY) => { if (!tracking) return; const dx = clientX - startX; const dy = clientY - startY; if (Math.abs(dy) > 22 && Math.abs(currentX) < 12) { tracking = false; bubble.classList.remove('dragging'); bubble.style.transform = ''; row.classList.remove('swiping'); return; } const clamped = Math.max(-maxOffset, Math.min(maxOffset, dx)); currentX = clamped; bubble.style.transform = `translateX(${clamped}px)`; row.classList.toggle('swiping', Math.abs(clamped) > 16); if (!triggered && Math.abs(clamped) >= threshold) { triggered = true; if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} } } }; const onEnd = () => { if (!tracking) return; tracking = false; bubble.classList.remove('dragging'); bubble.style.transform = ''; row.classList.remove('swiping'); if (triggered) { setReplyTarget(msg); } }; row.addEventListener('touchstart', (e) => { if (!e.touches || e.touches.length !== 1) return; onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true }); row.addEventListener('touchmove', (e) => { if (!tracking || !e.touches || e.touches.length !== 1) return; onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true }); row.addEventListener('touchend', onEnd); row.addEventListener('touchcancel', onEnd); row.addEventListener('mousedown', (e) => { if (e.button !== 0) return; onStart(e.clientX, e.clientY); const moveHandler = (ev) => onMove(ev.clientX, ev.clientY); const upHandler = () => { window.removeEventListener('mousemove', moveHandler); window.removeEventListener('mouseup', upHandler); onEnd(); }; window.addEventListener('mousemove', moveHandler); window.addEventListener('mouseup', upHandler); }); }
-    function buildMessageRow(m) { const isOut = m.sender === currentUser; const row = document.createElement('div'); row.className = `msg-row ${isOut ? 'out' : 'in'}`; row.dataset.msgId = String(m.id || ''); row.dataset.firebaseKey = String(m.firebaseKey || ''); const icon = document.createElement('div'); icon.className = 'reply-swipe-icon'; icon.textContent = '↩'; const div = document.createElement('div'); div.className = `msg ${isOut ? 'out' : 'in'}`; const hasQuote = m.replyTo && (m.replyTo.text || m.replyTo.imageUrl); const quoteThumbHtml = (m.replyTo && m.replyTo.imageUrl) ? `<img class="msg-quote-thumb" src="${escapeHtml(m.replyTo.imageUrl)}" alt="Foto citada">` : ''; const quoteHtml = hasQuote ? `<div class="msg-quote" data-reply-id="${escapeHtml(String(m.replyTo.id || ''))}" data-reply-key="${escapeHtml(String(m.replyTo.firebaseKey || ''))}" data-reply-sender="${escapeHtml(m.replyTo.sender || '')}" data-reply-text="${escapeHtml(m.replyTo.text || '')}">${quoteThumbHtml}<div class="msg-quote-body"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div></div>` : ''; const imageHtml = m.imageUrl ? `<img class="msg-image" src="${escapeHtml(m.imageUrl)}" alt="Foto">` : ''; const bodyHtml = m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : ''; div.innerHTML = `<div class="msg-sender">${escapeHtml(m.sender)}</div>${quoteHtml}${imageHtml}${bodyHtml}<div class="msg-meta"><span>${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</span><button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button></div>`; const quoteEl = div.querySelector('.msg-quote'); if (quoteEl && m.replyTo) { quoteEl.addEventListener('click', (ev) => { ev.stopPropagation(); scrollToQuotedMessage(m.replyTo.id, m.replyTo.firebaseKey, m.replyTo.text, m.replyTo.sender); }); } const imgEl = div.querySelector('.msg-image'); if (imgEl && m.imageUrl) { imgEl.addEventListener('click', (ev) => { ev.stopPropagation(); openImageViewer(m.imageUrl); }); } const delBtn = div.querySelector('.msg-delete-btn'); if (delBtn) { delBtn.addEventListener('click', (ev) => { ev.stopPropagation(); deleteMessage(m); }); } row.appendChild(icon); row.appendChild(div); attachSwipeToReply(row, div, m); return row; }
-    function renderMessages(msgs, force = false) {
-      const sorted = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
-      const sig = `${sorted.length}::` + sorted.map(m => `${m.id || m.firebaseKey}|${m.sender}|${m.text}|${m.imageUrl || ''}|${m.time}|${m.replyTo ? (m.replyTo.id + ':' + m.replyTo.firebaseKey + ':' + m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`).join('||');
-      if (!force && sig === lastRenderedSignature) return;
-      lastRenderedSignature = sig;
-      const wasNearBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) < 140;
-      const existingRows = new Map();
-      Array.from(chatContainer.children).forEach(el => {
-        if (el.dataset && el.dataset.msgKey) {
-          existingRows.set(el.dataset.msgKey, el);
+
+    async function deleteMessage(msg) {
+      if (!msg || !currentUser) return;
+      const ok = window.confirm('¿Borrar este mensaje para ambos?');
+      if (!ok) return;
+
+      if (getCleanDbUrl() && msg.firebaseKey) {
+        const endpoint = `${getCleanDbUrl()}/rooms/${encodeURIComponent(ROOM_ID)}/messages/${encodeURIComponent(msg.firebaseKey)}.json`;
+        try {
+          const res = await fetch(endpoint, { method: 'DELETE' });
+          if (!res.ok) throw new Error('delete error');
+          messagesMap.delete(msg.firebaseKey);
+          renderMessages(Array.from(messagesMap.values()), true);
+        } catch (err) {
+          showSystemAlert('No se pudo borrar el mensaje.');
         }
-      });
-      const nextKeys = new Set();
-      sorted.forEach((m, idx) => {
-        const key = String(m.id || m.firebaseKey || idx);
-        const msgSig = `${m.sender}|${m.text}|${m.imageUrl || ''}|${m.time}|${m.replyTo ? (m.replyTo.id + ':' + m.replyTo.firebaseKey + ':' + m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '')) : ''}`;
-        nextKeys.add(key);
-        let row = existingRows.get(key);
-        if (!row || row.dataset.msgSig !== msgSig) {
-          const freshRow = buildMessageRow(m);
-          freshRow.dataset.msgKey = key;
-          freshRow.dataset.msgSig = msgSig;
-          if (row && row.parentNode === chatContainer) {
-            chatContainer.replaceChild(freshRow, row);
-          }
-          row = freshRow;
-        }
-        if (chatContainer.children[idx] !== row) {
-          chatContainer.insertBefore(row, chatContainer.children[idx] || null);
-        }
-      });
-      Array.from(chatContainer.children).forEach(el => {
-        if (el.dataset && el.dataset.msgKey && !nextKeys.has(el.dataset.msgKey)) {
-          el.remove();
-        }
-      });
-      if (wasNearBottom || sorted.length <= 1) {
-        chatContainer.scrollTop = chatContainer.scrollHeight;
+      } else {
+        const msgs = readLocalMessages().filter(item => String(item.id) !== String(msg.id));
+        writeLocalMessages(msgs);
+        renderMessages(msgs, true);
       }
     }
+
+    async function uploadImageToSupabase(file) {
+      if (!file || file.size === 0) throw new Error('Archivo vacío o no legible');
+      const cleanUrl = SUPABASE_URL.trim().replace(/\/+$/, '');
+      const mimeType = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
+      const rawExt = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : '';
+      const ext = /^[a-z0-9]{2,5}$/.test(rawExt) ? rawExt : (mimeType.split('/')[1] || 'jpg');
+      const safeUser = String(currentUser || 'anon').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const path = `${safeUser}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const uploadEndpoint = `${cleanUrl}/storage/v1/object/${encodeURIComponent(SUPABASE_BUCKET)}/${path}`;
+
+      const res = await fetch(uploadEndpoint, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': mimeType,
+          'x-upsert': 'true'
+        },
+        body: file
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}: ${errText || 'Error al subir foto'}`);
+      }
+      return `${cleanUrl}/storage/v1/object/public/${encodeURIComponent(SUPABASE_BUCKET)}/${path}`;
+    }
+
+    function openGalleryPicker() {
+      if (!currentUser) return;
+      closeAttachMenu();
+      setPickingMedia(true, 15000);
+      galleryInput.value = '';
+      galleryInput.click();
+    }
+
+    function openCameraPicker() {
+      if (!currentUser) return;
+      closeAttachMenu();
+      setPickingMedia(true, 15000);
+      cameraInput.value = '';
+      cameraInput.click();
+    }
+
+    async function handleSelectedPhotos(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length || !currentUser) {
+        setPickingMedia(false);
+        return;
+      }
+      // Liberar la excepción temporal apenas volvió el selector para no bloquear el reseteo posterior
+      setPickingMedia(false);
+      const caption = msgInput.value.trim();
+      const prevSubtitle = chatSubtitle.textContent;
+      msgInput.value = '';
+      msgInput.style.height = 'auto';
+      const activeReply = replyingTo ? { ...replyingTo } : null;
+      clearReplyTarget();
+
+      let uploadedCount = 0;
+      const errors = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        chatSubtitle.textContent = files.length > 1
+          ? `subiendo foto ${i + 1} de ${files.length}...`
+          : 'subiendo foto...';
+        try {
+          const imageUrl = await uploadImageToSupabase(file);
+          const msg = {
+            id: Date.now() + i,
+            sender: currentUser,
+            text: uploadedCount === 0 ? caption : '',
+            imageUrl,
+            audioData: '',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            replyTo: uploadedCount === 0 ? activeReply : null
+          };
+
+          if (getCleanDbUrl()) {
+            await cloudPushMessage(msg);
+          } else {
+            const msgs = readLocalMessages();
+            msgs.push(msg);
+            writeLocalMessages(msgs);
+            renderMessages(msgs, true);
+          }
+          uploadedCount++;
+        } catch (itemErr) {
+          errors.push(`Foto ${i + 1}: ${itemErr && itemErr.message ? itemErr.message : 'error'}`);
+        }
+      }
+
+      if (uploadedCount > 0) {
+        chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
+      } else {
+        chatSubtitle.textContent = prevSubtitle;
+      }
+      if (errors.length > 0) {
+        showSystemAlert(errors.join('\n'));
+      }
+    }
+
+    galleryInput.addEventListener('change', () => {
+      if (galleryInput.files && galleryInput.files.length > 0) {
+        handleSelectedPhotos(galleryInput.files);
+      } else {
+        setPickingMedia(false);
+      }
+    });
+    galleryInput.addEventListener('cancel', () => setPickingMedia(false));
+    cameraInput.addEventListener('change', () => {
+      if (cameraInput.files && cameraInput.files.length > 0) {
+        handleSelectedPhotos(cameraInput.files);
+      } else {
+        setPickingMedia(false);
+      }
+    });
+    cameraInput.addEventListener('cancel', () => setPickingMedia(false));
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function stopVoiceRecording(discard = false) {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        if (discard) {
+          mediaRecorder.ondataavailable = null;
+          mediaRecorder.onstop = null;
+        }
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+      if (mediaRecorder && mediaRecorder.stream) {
+        mediaRecorder.stream.getTracks().forEach(t => t.stop());
+      }
+      mediaRecorder = null;
+      audioChunks = [];
+      isRecordingVoice = false;
+      voiceBtn.classList.remove('recording');
+      voiceBtn.textContent = '🎤';
+    }
+
+    async function toggleVoiceRecording() {
+      if (!currentUser) return;
+      if (isRecordingVoice && mediaRecorder) {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showSystemAlert('Tu navegador no soporta grabación de voz.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = async () => {
+          const mime = mediaRecorder && mediaRecorder.mimeType ? mediaRecorder.mimeType : 'audio/webm';
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(audioChunks, { type: mime });
+          audioChunks = [];
+          isRecordingVoice = false;
+          voiceBtn.classList.remove('recording');
+          voiceBtn.textContent = '🎤';
+          mediaRecorder = null;
+          if (!blob.size || !currentUser) return;
+
+          const audioData = await blobToDataUrl(blob);
+          const msg = {
+            id: Date.now(),
+            sender: currentUser,
+            text: '',
+            imageUrl: '',
+            audioData,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            replyTo: replyingTo ? { ...replyingTo } : null
+          };
+          clearReplyTarget();
+          if (getCleanDbUrl()) {
+            try {
+              await cloudPushMessage(msg);
+              chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
+            } catch (e) {
+              chatSubtitle.textContent = 'error al enviar audio';
+            }
+          } else {
+            const msgs = readLocalMessages();
+            msgs.push(msg);
+            writeLocalMessages(msgs);
+            renderMessages(msgs, true);
+          }
+        };
+        mediaRecorder.start();
+        isRecordingVoice = true;
+        voiceBtn.classList.add('recording');
+        voiceBtn.textContent = '⏹️';
+      } catch (err) {
+        stopVoiceRecording(true);
+        showSystemAlert('Permiso de micrófono denegado.');
+      }
+    }
+
+    function readLocalMessages() {
+      try { return JSON.parse(localStorage.getItem(localMsgsKey()) || '[]'); } catch (e) { return []; }
+    }
+    function writeLocalMessages(msgs) { localStorage.setItem(localMsgsKey(), JSON.stringify(msgs)); }
+
+    async function syncAndRender() {
+      if (!currentUser || currentScreen !== 'chat') return;
+      try {
+        const msgs = getCleanDbUrl() ? await cloudGetMessages() : readLocalMessages();
+        renderMessages(msgs);
+        if (getCleanDbUrl() && chatSubtitle.textContent === 'conectando en vivo...') {
+          chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
+        }
+      } catch (err) {
+        chatSubtitle.textContent = 'sin conexión con nube';
+      }
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text || !currentUser) return;
+
+      const msg = {
+        id: Date.now(),
+        sender: currentUser,
+        text,
+        imageUrl: '',
+        audioData: '',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        replyTo: replyingTo ? { ...replyingTo } : null
+      };
+      msgInput.value = '';
+      msgInput.style.height = 'auto';
+      clearReplyTarget();
+
+      if (getCleanDbUrl()) {
+        try {
+          await cloudPushMessage(msg);
+          chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
+        } catch (err) {
+          chatSubtitle.textContent = 'error al enviar';
+        }
+      } else {
+        const msgs = readLocalMessages();
+        msgs.push(msg);
+        writeLocalMessages(msgs);
+        renderMessages(msgs, true);
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function attachSwipeToReply(row, bubble, msg) {
+      const threshold = 58;
+      const maxOffset = 78;
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let tracking = false;
+      let triggered = false;
+
+      const onStart = (clientX, clientY) => {
+        startX = clientX;
+        startY = clientY;
+        currentX = 0;
+        tracking = true;
+        triggered = false;
+        bubble.classList.add('dragging');
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!tracking) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (Math.abs(dy) > 22 && Math.abs(currentX) < 12) {
+          tracking = false;
+          bubble.classList.remove('dragging');
+          bubble.style.transform = '';
+          row.classList.remove('swiping');
+          return;
+        }
+        const clamped = Math.max(-maxOffset, Math.min(maxOffset, dx));
+        currentX = clamped;
+        bubble.style.transform = `translateX(${clamped}px)`;
+        row.classList.toggle('swiping', Math.abs(clamped) > 16);
+        if (!triggered && Math.abs(clamped) >= threshold) {
+          triggered = true;
+          if (navigator.vibrate) {
+            try { navigator.vibrate(14); } catch (e) {}
+          }
+        }
+      };
+
+      const onEnd = () => {
+        if (!tracking) return;
+        tracking = false;
+        bubble.classList.remove('dragging');
+        bubble.style.transform = '';
+        row.classList.remove('swiping');
+        if (triggered) {
+          setReplyTarget(msg);
+        }
+      };
+
+      row.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      row.addEventListener('touchmove', (e) => {
+        if (!tracking || !e.touches || e.touches.length !== 1) return;
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      row.addEventListener('touchend', onEnd);
+      row.addEventListener('touchcancel', onEnd);
+
+      row.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.clientX, e.clientY);
+        const moveHandler = (ev) => onMove(ev.clientX, ev.clientY);
+        const upHandler = () => {
+          window.removeEventListener('mousemove', moveHandler);
+          window.removeEventListener('mouseup', upHandler);
+          onEnd();
+        };
+        window.addEventListener('mousemove', moveHandler);
+        window.addEventListener('mouseup', upHandler);
+      });
+    }
+
+    function renderMessages(msgs, force = false) {
+      const sorted = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
+      const sig = `${sorted.length}::` + sorted.map(m => `${m.firebaseKey || m.id}|${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.sender + ':' + m.replyTo.text) : ''}`).join('||');
+      if (!force && sig === lastRenderedSignature) return;
+      lastRenderedSignature = sig;
+
+      chatContainer.innerHTML = '';
+      sorted.forEach(m => {
+        const isOut = m.sender === currentUser;
+        const row = document.createElement('div');
+        row.className = `msg-row ${isOut ? 'out' : 'in'}`;
+
+        const icon = document.createElement('div');
+        icon.className = 'reply-swipe-icon';
+        icon.textContent = '↩';
+
+        const div = document.createElement('div');
+        div.className = `msg ${isOut ? 'out' : 'in'}`;
+
+        const quoteHtml = m.replyTo && m.replyTo.text
+          ? `<div class="msg-quote"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text)}</div></div>`
+          : '';
+
+        const imageHtml = m.imageUrl
+          ? `<img class="msg-image" src="${escapeHtml(m.imageUrl)}" alt="Foto">`
+          : '';
+
+        const audioHtml = m.audioData
+          ? `<audio class="msg-audio" controls preload="metadata" src="${escapeHtml(m.audioData)}"></audio>`
+          : '';
+
+        const bodyHtml = m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : '';
+
+        div.innerHTML = `
+          <div class="msg-sender">${escapeHtml(m.sender)}</div>
+          ${quoteHtml}
+          ${imageHtml}
+          ${audioHtml}
+          ${bodyHtml}
+          <div class="msg-meta">
+            <span>${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</span>
+            <button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button>
+          </div>
+        `;
+
+        const imgEl = div.querySelector('.msg-image');
+        if (imgEl && m.imageUrl) {
+          imgEl.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            openImageViewer(m.imageUrl);
+          });
+        }
+
+        const delBtn = div.querySelector('.msg-delete-btn');
+        if (delBtn) {
+          delBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            deleteMessage(m);
+          });
+        }
+
+        row.appendChild(icon);
+        row.appendChild(div);
+        attachSwipeToReply(row, div, m);
+        chatContainer.appendChild(row);
+      });
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
     // ================= ANIMACIÓN DE FONDO DE CORAZONES Y FRASES (LOGIN SCREEN) =================
     let loveAnimId = null;
     let loveElements = [];
+
     function initLoveBackground() {
       const canvas = document.getElementById('love-bg-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      function resize() { canvas.width = window.innerWidth * window.devicePixelRatio; canvas.height = window.innerHeight * window.devicePixelRatio; ctx.scale(window.devicePixelRatio, window.devicePixelRatio); }
+
+      function resize() {
+        canvas.width = window.innerWidth * window.devicePixelRatio;
+        canvas.height = window.innerHeight * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      }
       resize();
       window.addEventListener('resize', resize);
+
       loveElements = [];
       const phrases = ['Te amo', 'Te quiero', 'Te amo ❤️', 'Te quiero ❤️', '❤️'];
+
+      // Creamos unos 35 elementos (corazones y textos)
       const count = Math.min(38, Math.floor((window.innerWidth * window.innerHeight) / 13000));
       for (let i = 0; i < count; i++) {
         const isText = Math.random() < 0.45;
-        loveElements.push({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, type: isText ? 'text' : 'heart', text: isText ? phrases[Math.floor(Math.random() * phrases.length)] : '', size: isText ? (11 + Math.random() * 6) : (8 + Math.random() * 18), speedX: (Math.random() - 0.5) * 0.45, speedY: -(0.2 + Math.random() * 0.55), wobbleSpeed: 0.01 + Math.random() * 0.02, wobbleRange: 15 + Math.random() * 25, wobbleAngle: Math.random() * Math.PI * 2, rotation: Math.random() * Math.PI * 2, rotationSpeed: (Math.random() - 0.5) * 0.015, pulseSpeed: 0.01 + Math.random() * 0.015, pulseAngle: Math.random() * Math.PI * 2, alpha: 0.12 + Math.random() * 0.42, filled: Math.random() < 0.35 });
+        loveElements.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          type: isText ? 'text' : 'heart',
+          text: isText ? phrases[Math.floor(Math.random() * phrases.length)] : '',
+          size: isText ? (11 + Math.random() * 6) : (8 + Math.random() * 18),
+          speedX: (Math.random() - 0.5) * 0.45,
+          speedY: -(0.2 + Math.random() * 0.55),
+          wobbleSpeed: 0.01 + Math.random() * 0.02,
+          wobbleRange: 15 + Math.random() * 25,
+          wobbleAngle: Math.random() * Math.PI * 2,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.015,
+          pulseSpeed: 0.01 + Math.random() * 0.015,
+          pulseAngle: Math.random() * Math.PI * 2,
+          alpha: 0.12 + Math.random() * 0.42,
+          filled: Math.random() < 0.35
+        });
       }
+
       function drawHeart(c, x, y, size, filled, alpha) {
-        c.save(); c.translate(x, y); c.beginPath(); const d = size; c.moveTo(0, -d / 3); c.bezierCurveTo(-d / 2, -d, -d, -d / 2, -d, 0); c.bezierCurveTo(-d, d / 2, -d / 3, d * 0.8, 0, d * 1.15); c.bezierCurveTo(d / 3, d * 0.8, d, d / 2, d, 0); c.bezierCurveTo(d, -d / 2, d / 2, -d, 0, -d / 3); c.closePath();
-        if (filled) { c.fillStyle = `rgba(255, 255, 255, ${alpha * 0.7})`; c.fill(); }
-        c.strokeStyle = `rgba(255, 255, 255, ${alpha})`; c.lineWidth = size > 16 ? 1.5 : 1.1; c.stroke(); c.restore();
+        c.save();
+        c.translate(x, y);
+        c.beginPath();
+        // Curva de corazón matemático aproximada por bezier
+        const d = size;
+        c.moveTo(0, -d / 3);
+        c.bezierCurveTo(-d / 2, -d, -d, -d / 2, -d, 0);
+        c.bezierCurveTo(-d, d / 2, -d / 3, d * 0.8, 0, d * 1.15);
+        c.bezierCurveTo(d / 3, d * 0.8, d, d / 2, d, 0);
+        c.bezierCurveTo(d, -d / 2, d / 2, -d, 0, -d / 3);
+        c.closePath();
+
+        if (filled) {
+          c.fillStyle = `rgba(255, 255, 255, ${alpha * 0.7})`;
+          c.fill();
+        }
+        c.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        c.lineWidth = size > 16 ? 1.5 : 1.1;
+        c.stroke();
+        c.restore();
       }
+
       function loop() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const w = window.innerWidth; const h = window.innerHeight;
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
         loveElements.forEach(el => {
-          el.y += el.speedY; el.wobbleAngle += el.wobbleSpeed; const currentX = el.x + Math.sin(el.wobbleAngle) * el.wobbleRange;
-          el.rotation += el.rotationSpeed; el.pulseAngle += el.pulseSpeed; const currentSize = el.size * (1 + Math.sin(el.pulseAngle) * 0.14);
-          if (el.y < -40) { el.y = h + 40; el.x = Math.random() * w; }
-          if (currentX < -60) el.x = w + 40; if (currentX > w + 60) el.x = -40;
-          if (el.type === 'text') { ctx.save(); ctx.translate(currentX, el.y); ctx.rotate(Math.sin(el.wobbleAngle * 0.6) * 0.15); ctx.font = `600 ${currentSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`; ctx.fillStyle = `rgba(255, 255, 255, ${el.alpha})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(el.text, 0, 0); ctx.restore(); } else { drawHeart(ctx, currentX, el.y, currentSize, el.filled, el.alpha); }
+          // Movimiento de abajo hacia arriba + balanceo de izquierda a derecha
+          el.y += el.speedY;
+          el.wobbleAngle += el.wobbleSpeed;
+          const currentX = el.x + Math.sin(el.wobbleAngle) * el.wobbleRange;
+
+          el.rotation += el.rotationSpeed;
+          el.pulseAngle += el.pulseSpeed;
+          const currentSize = el.size * (1 + Math.sin(el.pulseAngle) * 0.14);
+
+          // Si sale por arriba, reaparece abajo
+          if (el.y < -40) {
+            el.y = h + 40;
+            el.x = Math.random() * w;
+          }
+          // Si se sale mucho por los lados, reajusta
+          if (currentX < -60) el.x = w + 40;
+          if (currentX > w + 60) el.x = -40;
+
+          if (el.type === 'text') {
+            ctx.save();
+            ctx.translate(currentX, el.y);
+            ctx.rotate(Math.sin(el.wobbleAngle * 0.6) * 0.15);
+            ctx.font = `600 ${currentSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+            ctx.fillStyle = `rgba(255, 255, 255, ${el.alpha})`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(el.text, 0, 0);
+            ctx.restore();
+          } else {
+            drawHeart(ctx, currentX, el.y, currentSize, el.filled, el.alpha);
+          }
         });
+
         loveAnimId = requestAnimationFrame(loop);
       }
+
       loveAnimId = requestAnimationFrame(loop);
-      window.stopLoveBackground = function() { if (loveAnimId) { cancelAnimationFrame(loveAnimId); loveAnimId = null; } window.removeEventListener('resize', resize); };
+
+      window.stopLoveBackground = function() {
+        if (loveAnimId) {
+          cancelAnimationFrame(loveAnimId);
+          loveAnimId = null;
+        }
+        window.removeEventListener('resize', resize);
+      };
     }
-    function stopLoveBackground() { if (window.stopLoveBackground) { window.stopLoveBackground(); } }
+
+    function stopLoveBackground() {
+      if (window.stopLoveBackground) {
+        window.stopLoveBackground();
+      }
+    }
+
     resetToInitialScreen();
     try { history.replaceState({ screen: 'scanner', guard: true }, ''); } catch (e) {}
-    if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }); }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
