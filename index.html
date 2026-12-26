@@ -464,7 +464,53 @@
     cameraInput.addEventListener('cancel', () => setPickingMedia(false));
     function blobToDataUrl(blob) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = reject; reader.readAsDataURL(blob); }); }
     function stopVoiceRecording(discard = false) { if (mediaRecorder && mediaRecorder.state !== 'inactive') { if (discard) { mediaRecorder.ondataavailable = null; mediaRecorder.onstop = null; } try { mediaRecorder.stop(); } catch (e) {} } if (mediaRecorder && mediaRecorder.stream) { mediaRecorder.stream.getTracks().forEach(t => t.stop()); } mediaRecorder = null; audioChunks = []; isRecordingVoice = false; voiceBtn.classList.remove('recording'); voiceBtn.textContent = '🎤'; }
-    async function toggleVoiceRecording() { if (!currentUser) return; if (isRecordingVoice && mediaRecorder) { mediaRecorder.stop(); return; } if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { showSystemAlert('Tu navegador no soporta grabación de voz.'); return; } try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); audioChunks = []; mediaRecorder = new MediaRecorder(stream); mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); }; mediaRecorder.onstop = async () => { const mime = mediaRecorder && mediaRecorder.mimeType ? mediaRecorder.mimeType : 'audio/webm'; stream.getTracks().forEach(t => t.stop()); const blob = new Blob(audioChunks, { type: mime }); audioChunks = []; isRecordingVoice = false; voiceBtn.classList.remove('recording'); voiceBtn.textContent = '🎤'; mediaRecorder = null; if (!blob.size || !currentUser) return; const audioData = await blobToDataUrl(blob); const msg = { id: Date.now(), sender: currentUser, text: '', imageUrl: '', audioData, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), replyTo: replyingTo ? { ...replyingTo } : null }; clearReplyTarget(); if (getCleanDbUrl()) { try { await cloudPushMessage(msg); chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; } catch (e) { chatSubtitle.textContent = 'error al enviar audio'; } } else { const msgs = readLocalMessages(); msgs.push(msg); writeLocalMessages(msgs); renderMessages(msgs, true); } }; mediaRecorder.start(); isRecordingVoice = true; voiceBtn.classList.add('recording'); voiceBtn.textContent = '⏹️'; } catch (err) { stopVoiceRecording(true); showSystemAlert('Permiso de micrófono denegado.'); } }
+    async function toggleVoiceRecording() {
+      if (!currentUser) return;
+      if (isRecordingVoice && mediaRecorder) { mediaRecorder.stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showSystemAlert('Tu navegador no soporta grabación de voz.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        const preferredMimes = ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'];
+        const supportedMime = (typeof MediaRecorder.isTypeSupported === 'function')
+          ? preferredMimes.find(m => MediaRecorder.isTypeSupported(m))
+          : '';
+        mediaRecorder = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const mime = (mediaRecorder && mediaRecorder.mimeType) || supportedMime || (audioChunks[0] && audioChunks[0].type) || 'audio/mp4';
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(audioChunks, { type: mime });
+          audioChunks = [];
+          isRecordingVoice = false;
+          voiceBtn.classList.remove('recording');
+          voiceBtn.textContent = '🎤';
+          mediaRecorder = null;
+          if (!blob.size || !currentUser) return;
+          const audioData = await blobToDataUrl(blob);
+          const msg = { id: Date.now(), sender: currentUser, text: '', imageUrl: '', audioData, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), replyTo: replyingTo ? { ...replyingTo } : null };
+          clearReplyTarget();
+          if (getCleanDbUrl()) {
+            try { await cloudPushMessage(msg); chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; } catch (e) { chatSubtitle.textContent = 'error al enviar audio'; }
+          } else {
+            const msgs = readLocalMessages();
+            msgs.push(msg);
+            writeLocalMessages(msgs);
+            renderMessages(msgs, true);
+          }
+        };
+        mediaRecorder.start();
+        isRecordingVoice = true;
+        voiceBtn.classList.add('recording');
+        voiceBtn.textContent = '⏹️';
+      } catch (err) {
+        stopVoiceRecording(true);
+        showSystemAlert('Permiso de micrófono denegado.');
+      }
+    }
     function readLocalMessages() { try { return JSON.parse(localStorage.getItem(localMsgsKey()) || '[]'); } catch (e) { return []; } }
     function writeLocalMessages(msgs) { localStorage.setItem(localMsgsKey(), JSON.stringify(msgs)); }
     async function syncAndRender() { if (!currentUser || currentScreen !== 'chat') return; try { const msgs = getCleanDbUrl() ? await cloudGetMessages() : readLocalMessages(); renderMessages(msgs); if (getCleanDbUrl() && chatSubtitle.textContent === 'conectando en vivo...') { chatSubtitle.textContent = 'en vivo (texto + fotos + voz)'; } } catch (err) { chatSubtitle.textContent = 'sin conexión con nube'; } }
