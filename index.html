@@ -61,10 +61,12 @@
     .btn-brithney { background: linear-gradient(135deg, #6e7378 0%, #ffffff 100%); color: #111111; border: 1px solid rgba(255, 255, 255, 0.55); }
 
     #app-screen { display: none; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); position: relative; }
+    body.ios-device #app-screen { height: var(--ios-vh, 100dvh); }
     .app-header { background: var(--bg-glass); height: 66px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); gap: 8px; }
     .header-left { display: flex; align-items: center; gap: 8px; }
     #pig-secret-btn { background: transparent; border: none; font-size: 22px; line-height: 1; padding: 4px; cursor: pointer; }
     #chat-container { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; background-color: var(--bg-app); background-size: cover; background-position: center; background-repeat: no-repeat; scroll-behavior: smooth; }
+    body.ios-device #chat-container { -webkit-overflow-scrolling: touch; overflow-anchor: none; scroll-behavior: auto; }
     #chat-container.bg-ayber { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./ayb.png'); }
     #chat-container.bg-brithney { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./bri.png'); }
 
@@ -156,7 +158,7 @@
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
           </svg>
         </button>
-        <div><h2 style="color:#f3f4f6">CHANCHITOPE</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
+        <div><h2 style="color:#f3f4f6">PERÚ PE CAUSA</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
       </div>
       <div class="scanner-pill" id="scanner-badge">Actualizado</div>
     </div>
@@ -290,6 +292,15 @@
     const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
     const DELETED_STORAGE_KEY = `chanchito_deleted_${ROOM_ID}`;
 
+    const isIOSDevice = (() => {
+      const ua = navigator.userAgent || '';
+      const platform = navigator.platform || '';
+      return /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    })();
+    if (isIOSDevice) {
+      document.body.classList.add('ios-device');
+    }
+
     let currentUser = null;
     let currentScreen = 'scanner';
     let tapCount = 0;
@@ -312,6 +323,8 @@
     let pickMediaGuardTimer = null;
     let currentViewerUrl = '';
     let highlightTimer = null;
+    let iosNeedsInitialScroll = false;
+    let iosLastScrollBottomGap = 0;
 
     const fakeErrorScreen = document.getElementById('fake-error-screen');
     const secretLogoBtn = document.getElementById('secret-logo-btn');
@@ -340,6 +353,39 @@
     const trashList = document.getElementById('trash-list');
 
     const localMsgsKey = () => `chanchito_msgs_${currentUser || 'guest'}`;
+
+    function syncIOSViewportHeight() {
+      if (!isIOSDevice) return;
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--ios-vh', `${Math.round(h)}px`);
+      if (currentScreen === 'chat' && document.activeElement === msgInput) {
+        const target = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - iosLastScrollBottomGap);
+        chatContainer.scrollTop = target;
+      }
+    }
+
+    if (isIOSDevice) {
+      syncIOSViewportHeight();
+      window.addEventListener('resize', syncIOSViewportHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncIOSViewportHeight);
+      }
+      chatContainer.addEventListener('scroll', () => {
+        iosLastScrollBottomGap = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - chatContainer.scrollTop);
+      }, { passive: true });
+      msgInput.addEventListener('focus', () => {
+        const keepGap = iosLastScrollBottomGap;
+        requestAnimationFrame(() => {
+          syncIOSViewportHeight();
+          if (keepGap <= 80) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+          } else {
+            chatContainer.scrollTop = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - keepGap);
+          }
+        });
+      });
+    }
 
     function getDeletedEndpoint() {
       return `${getCleanDbUrl()}/rooms/${encodeURIComponent(ROOM_ID)}/deleted.json`;
@@ -704,6 +750,9 @@
       appScreen.style.display = screen === 'chat' ? 'flex' : 'none';
       if (screen === 'chat') {
         lastRenderedSignature = null;
+        iosNeedsInitialScroll = true;
+        iosLastScrollBottomGap = 0;
+        syncIOSViewportHeight();
         startRealtimeSync();
       } else {
         closeImageViewer(true);
@@ -1542,99 +1591,181 @@
       });
     }
 
+    function getMessageKey(m) {
+      return String(m.firebaseKey || m.id || '');
+    }
+
+    function buildMessageBubbleHtml(m) {
+      const isOut = m.sender === currentUser;
+      const hasQuote = m.replyTo && (m.replyTo.text || m.replyTo.imageUrl);
+      const quoteThumbHtml = m.replyTo && m.replyTo.imageUrl
+        ? `<img class="msg-quote-thumb" src="${escapeHtml(m.replyTo.imageUrl)}" alt="Miniatura">`
+        : '';
+      const quoteHtml = hasQuote
+        ? `<div class="msg-quote" title="Ir al mensaje original"><div class="msg-quote-main"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div>${quoteThumbHtml}</div>`
+        : '';
+
+      const imageHtml = m.imageUrl
+        ? `<img class="msg-image" src="${escapeHtml(m.imageUrl)}" alt="Foto">`
+        : '';
+
+      const audioSrc = m.audioUrl || m.audioData || '';
+      const useStrictSource = Boolean(m.audioUrl && m.audioMime && isStrictAudioMimeCompatible(m.audioMime));
+      const audioHtml = audioSrc
+        ? (useStrictSource
+            ? `<audio class="msg-audio" controls preload="metadata"><source src="${escapeHtml(audioSrc)}" type="${escapeHtml(m.audioMime)}"></audio><div class="msg-audio-error" style="display:none">No se pudo reproducir este audio en este dispositivo.</div>`
+            : `<audio class="msg-audio" controls preload="metadata" src="${escapeHtml(audioSrc)}"></audio><div class="msg-audio-error" style="display:none">No se pudo reproducir este audio en este dispositivo.</div>`)
+        : '';
+
+      const bodyHtml = m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : '';
+
+      return `
+        <div class="msg-sender">${escapeHtml(m.sender)}</div>
+        ${quoteHtml}
+        ${imageHtml}
+        ${audioHtml}
+        ${bodyHtml}
+        <div class="msg-meta">
+          <span>${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</span>
+          <button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button>
+        </div>
+      `;
+    }
+
+    function wireMessageRowEvents(row, div, m) {
+      const audioEl = div.querySelector('.msg-audio');
+      const audioErrEl = div.querySelector('.msg-audio-error');
+      if (audioEl && audioErrEl) {
+        audioEl.addEventListener('error', () => {
+          audioErrEl.style.display = 'block';
+        });
+      }
+
+      const quoteEl = div.querySelector('.msg-quote');
+      if (quoteEl && m.replyTo) {
+        quoteEl.onclick = (ev) => {
+          ev.stopPropagation();
+          jumpToQuotedMessage(m.replyTo);
+        };
+      }
+
+      const imgEl = div.querySelector('.msg-image');
+      if (imgEl && m.imageUrl) {
+        imgEl.onclick = (ev) => {
+          ev.stopPropagation();
+          openImageViewer(m.imageUrl);
+        };
+      }
+
+      const delBtn = div.querySelector('.msg-delete-btn');
+      if (delBtn) {
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          deleteMessage(m);
+        };
+      }
+    }
+
+    function createMessageRow(m) {
+      const isOut = m.sender === currentUser;
+      const row = document.createElement('div');
+      row.className = `msg-row ${isOut ? 'out' : 'in'}`;
+      row.dataset.msgId = String(m.id || '');
+      row.dataset.firebaseKey = String(m.firebaseKey || '');
+
+      const icon = document.createElement('div');
+      icon.className = 'reply-swipe-icon';
+      icon.textContent = '↩';
+
+      const div = document.createElement('div');
+      div.className = `msg ${isOut ? 'out' : 'in'}`;
+      div.innerHTML = buildMessageBubbleHtml(m);
+      wireMessageRowEvents(row, div, m);
+
+      row.appendChild(icon);
+      row.appendChild(div);
+      attachSwipeToReply(row, div, m);
+      return row;
+    }
+
     function renderMessages(msgs, force = false) {
       const sorted = [...msgs].sort((a, b) => (a.id || 0) - (b.id || 0));
       const sig = `${sorted.length}::` + sorted.map(m => `${m.firebaseKey || m.id}|${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioUrl || ''}|${m.audioMime || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '') + ':' + (m.replyTo.id || '')) : ''}`).join('||');
       if (!force && sig === lastRenderedSignature) return;
       lastRenderedSignature = sig;
 
-      chatContainer.innerHTML = '';
-      sorted.forEach(m => {
-        const isOut = m.sender === currentUser;
-        const row = document.createElement('div');
-        row.className = `msg-row ${isOut ? 'out' : 'in'}`;
-        row.dataset.msgId = String(m.id || '');
-        row.dataset.firebaseKey = String(m.firebaseKey || '');
+      const prevScrollHeight = chatContainer.scrollHeight;
+      const prevScrollTop = chatContainer.scrollTop;
+      const wasNearBottom = (prevScrollHeight - prevScrollTop - chatContainer.clientHeight) <= 120;
 
-        const icon = document.createElement('div');
-        icon.className = 'reply-swipe-icon';
-        icon.textContent = '↩';
-
-        const div = document.createElement('div');
-        div.className = `msg ${isOut ? 'out' : 'in'}`;
-
-        const hasQuote = m.replyTo && (m.replyTo.text || m.replyTo.imageUrl);
-        const quoteThumbHtml = m.replyTo && m.replyTo.imageUrl
-          ? `<img class="msg-quote-thumb" src="${escapeHtml(m.replyTo.imageUrl)}" alt="Miniatura">`
-          : '';
-        const quoteHtml = hasQuote
-          ? `<div class="msg-quote" title="Ir al mensaje original"><div class="msg-quote-main"><div class="msg-quote-author">${escapeHtml(m.replyTo.sender || 'Mensaje')}</div><div class="msg-quote-text">${escapeHtml(m.replyTo.text || '📷 Foto')}</div></div>${quoteThumbHtml}</div>`
-          : '';
-
-        const imageHtml = m.imageUrl
-          ? `<img class="msg-image" src="${escapeHtml(m.imageUrl)}" alt="Foto">`
-          : '';
-
-        const audioSrc = m.audioUrl || m.audioData || '';
-        const useStrictSource = Boolean(m.audioUrl && m.audioMime && isStrictAudioMimeCompatible(m.audioMime));
-        const audioHtml = audioSrc
-          ? (useStrictSource
-              ? `<audio class="msg-audio" controls preload="metadata"><source src="${escapeHtml(audioSrc)}" type="${escapeHtml(m.audioMime)}"></audio><div class="msg-audio-error" style="display:none">No se pudo reproducir este audio en este dispositivo.</div>`
-              : `<audio class="msg-audio" controls preload="metadata" src="${escapeHtml(audioSrc)}"></audio><div class="msg-audio-error" style="display:none">No se pudo reproducir este audio en este dispositivo.</div>`)
-          : '';
-
-        const bodyHtml = m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : '';
-
-        div.innerHTML = `
-          <div class="msg-sender">${escapeHtml(m.sender)}</div>
-          ${quoteHtml}
-          ${imageHtml}
-          ${audioHtml}
-          ${bodyHtml}
-          <div class="msg-meta">
-            <span>${escapeHtml(m.time)}${isOut ? ' ✓✓' : ''}</span>
-            <button class="msg-delete-btn" type="button" title="Borrar mensaje" aria-label="Borrar mensaje">🗑️</button>
-          </div>
-        `;
-
-        const audioEl = div.querySelector('.msg-audio');
-        const audioErrEl = div.querySelector('.msg-audio-error');
-        if (audioEl && audioErrEl) {
-          audioEl.addEventListener('error', () => {
-            audioErrEl.style.display = 'block';
-          });
-        }
-
-        const quoteEl = div.querySelector('.msg-quote');
-        if (quoteEl && m.replyTo) {
-          quoteEl.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            jumpToQuotedMessage(m.replyTo);
-          });
-        }
-
-        const imgEl = div.querySelector('.msg-image');
-        if (imgEl && m.imageUrl) {
-          imgEl.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            openImageViewer(m.imageUrl);
-          });
-        }
-
-        const delBtn = div.querySelector('.msg-delete-btn');
-        if (delBtn) {
-          delBtn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            deleteMessage(m);
-          });
-        }
-
-        row.appendChild(icon);
-        row.appendChild(div);
-        attachSwipeToReply(row, div, m);
-        chatContainer.appendChild(row);
+      // Actualización incremental para no destruir <audio> que se está reproduciendo
+      const existingRows = new Map();
+      Array.from(chatContainer.querySelectorAll('.msg-row')).forEach(r => {
+        const k = r.dataset.firebaseKey || r.dataset.msgId || '';
+        if (k) existingRows.set(k, r);
       });
-      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      const activeKeys = new Set(sorted.map(m => getMessageKey(m)));
+      existingRows.forEach((row, k) => {
+        if (!activeKeys.has(k)) row.remove();
+      });
+
+      let cursor = chatContainer.firstElementChild;
+      sorted.forEach(m => {
+        const key = getMessageKey(m);
+        const msgSig = `${m.sender}|${m.text}|${m.imageUrl || ''}|${m.audioUrl || ''}|${m.audioMime || ''}|${m.audioData ? m.audioData.length : 0}|${m.time}|${m.replyTo ? (m.replyTo.sender + ':' + m.replyTo.text + ':' + (m.replyTo.imageUrl || '') + ':' + (m.replyTo.id || '')) : ''}`;
+        let row = existingRows.get(key);
+
+        if (!row) {
+          row = createMessageRow(m);
+          row.dataset.msgSig = msgSig;
+          chatContainer.insertBefore(row, cursor);
+        } else {
+          if (row.dataset.msgSig !== msgSig) {
+            const div = row.querySelector('.msg');
+            const audioEl = div ? div.querySelector('.msg-audio') : null;
+            const audioSrc = m.audioUrl || m.audioData || '';
+            const currentAudioSrc = audioEl ? (audioEl.currentSrc || audioEl.getAttribute('src') || (audioEl.querySelector('source') && audioEl.querySelector('source').getAttribute('src')) || '') : '';
+            const isPlayingThisAudio = Boolean(audioEl && !audioEl.paused && audioSrc && currentAudioSrc.includes(audioSrc));
+
+            if (div && !isPlayingThisAudio) {
+              const isOut = m.sender === currentUser;
+              row.className = `msg-row ${isOut ? 'out' : 'in'}`;
+              div.className = `msg ${isOut ? 'out' : 'in'}`;
+              div.innerHTML = buildMessageBubbleHtml(m);
+              wireMessageRowEvents(row, div, m);
+            }
+            row.dataset.msgSig = msgSig;
+          }
+          if (row !== cursor) {
+            chatContainer.insertBefore(row, cursor);
+          } else {
+            cursor = cursor.nextElementSibling;
+          }
+        }
+      });
+
+      if (isIOSDevice) {
+        if (iosNeedsInitialScroll && sorted.length > 0) {
+          iosNeedsInitialScroll = false;
+          requestAnimationFrame(() => {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            iosLastScrollBottomGap = 0;
+          });
+        } else if (wasNearBottom) {
+          requestAnimationFrame(() => {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            iosLastScrollBottomGap = 0;
+          });
+        } else {
+          const delta = chatContainer.scrollHeight - prevScrollHeight;
+          if (delta > 0) {
+            chatContainer.scrollTop = prevScrollTop + delta;
+          }
+        }
+      } else {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
     }
 
     // ================= ANIMACIÓN DE FONDO DE CORAZONES Y FRASES (LOGIN SCREEN) =================
