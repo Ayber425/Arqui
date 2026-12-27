@@ -61,14 +61,20 @@
     .btn-brithney { background: linear-gradient(135deg, #6e7378 0%, #ffffff 100%); color: #111111; border: 1px solid rgba(255, 255, 255, 0.55); }
 
     #app-screen { display: none; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); position: relative; }
-    body.ios-device #app-screen { height: var(--ios-vh, 100dvh); }
-    .app-header { background: var(--bg-glass); height: 66px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); gap: 8px; }
+    body.ios-device #app-screen { position: fixed; top: var(--ios-top, 0px); left: 0; right: 0; width: 100%; height: var(--ios-vh, 100dvh); padding-bottom: 0; }
+    .app-header { background: var(--bg-glass); height: 66px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); gap: 8px; flex-shrink: 0; }
     .header-left { display: flex; align-items: center; gap: 8px; }
     #pig-secret-btn { background: transparent; border: none; font-size: 22px; line-height: 1; padding: 4px; cursor: pointer; }
     #chat-container { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; background-color: var(--bg-app); background-size: cover; background-position: center; background-repeat: no-repeat; scroll-behavior: smooth; }
     body.ios-device #chat-container { -webkit-overflow-scrolling: touch; overflow-anchor: none; scroll-behavior: auto; }
     #chat-container.bg-ayber { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./ayb.png'); }
     #chat-container.bg-brithney { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./bri.png'); }
+
+    /* Flecha flotante tipo WhatsApp para bajar a mensajes nuevos */
+    .scroll-bottom-btn { position: absolute; right: 14px; bottom: 82px; z-index: 40; display: none; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); }
+    .scroll-bottom-btn.visible { display: inline-flex; }
+    .scroll-bottom-badge { background: var(--accent-warm); color: #1a120e; border-radius: 999px; padding: 1px 6px; font-size: 11px; font-weight: 800; }
+    .scroll-bottom-badge:empty { display: none; }
 
     /* Swipe-to-reply en mensajes */
     .msg-row { position: relative; display: flex; flex-direction: column; width: 100%; touch-action: pan-y; border-radius: 20px; }
@@ -101,7 +107,7 @@
     .msg-delete-btn:active { opacity: 1; }
 
     /* Barra de cita activa encima del input */
-    .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-warm); }
+    .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-warm); flex-shrink: 0; }
     .reply-bar.open { display: flex; }
     .reply-bar-content { flex: 1; min-width: 0; }
     .reply-bar-author { font-size: 12px; font-weight: 700; color: var(--accent-warm); }
@@ -110,7 +116,8 @@
     .reply-bar-thumb.visible { display: block; }
     .reply-bar-close { background: transparent; border: none; color: var(--text-secondary); font-size: 18px; width: 28px; height: 28px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 
-    .chat-input-bar { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); }
+    .chat-input-bar { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); flex-shrink: 0; }
+    body.ios-device .chat-input-bar { padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
     .media-btn { width: 40px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-main); font-size: 20px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .media-btn.recording { background: #8f2424; border-color: #ff7b7b; color: #ffffff; }
     .attach-menu { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 66px); left: 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 6px; display: none; flex-direction: column; gap: 4px; z-index: 980; box-shadow: 0 14px 32px rgba(0,0,0,0.55); min-width: 155px; }
@@ -158,7 +165,7 @@
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
           </svg>
         </button>
-        <div><h2 style="color:#f3f4f6">PERÚ PE CAUSA</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
+        <div><h2 style="color:#f3f4f6">Clima</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
       </div>
       <div class="scanner-pill" id="scanner-badge">Actualizado</div>
     </div>
@@ -222,6 +229,10 @@
       </div>
     </header>
     <main id="chat-container"></main>
+    <button class="scroll-bottom-btn" id="scroll-bottom-btn" type="button" aria-label="Ir a mensajes recientes" onclick="jumpToBottomFromArrow()">
+      <span>↓</span>
+      <span class="scroll-bottom-badge" id="scroll-bottom-badge"></span>
+    </button>
     <div class="reply-bar" id="reply-bar">
       <div class="reply-bar-content">
         <div class="reply-bar-author" id="reply-bar-author"></div>
@@ -325,6 +336,10 @@
     let highlightTimer = null;
     let iosNeedsInitialScroll = false;
     let iosLastScrollBottomGap = 0;
+    let pendingDeletePreserveScroll = null;
+    let knownMessageKeys = new Set();
+    let hasInitializedMessageKeys = false;
+    let unreadNewCount = 0;
 
     const fakeErrorScreen = document.getElementById('fake-error-screen');
     const secretLogoBtn = document.getElementById('secret-logo-btn');
@@ -333,6 +348,8 @@
     const appScreen = document.getElementById('app-screen');
     const chatContainer = document.getElementById('chat-container');
     const chatSubtitle = document.getElementById('chat-subtitle');
+    const scrollBottomBtn = document.getElementById('scroll-bottom-btn');
+    const scrollBottomBadge = document.getElementById('scroll-bottom-badge');
     const hamburgerMenu = document.getElementById('hamburger-menu');
     const attachMenu = document.getElementById('attach-menu');
     const plusBtn = document.getElementById('plus-btn');
@@ -354,11 +371,41 @@
 
     const localMsgsKey = () => `chanchito_msgs_${currentUser || 'guest'}`;
 
+    function updateScrollBottomArrow() {
+      if (currentScreen !== 'chat') {
+        scrollBottomBtn.classList.remove('visible');
+        return;
+      }
+      const gap = chatContainer.scrollHeight - chatContainer.clientHeight - chatContainer.scrollTop;
+      const isFarUp = gap > 140;
+      if (!isFarUp) {
+        unreadNewCount = 0;
+        scrollBottomBadge.textContent = '';
+        scrollBottomBtn.classList.remove('visible');
+        return;
+      }
+      scrollBottomBadge.textContent = unreadNewCount > 0 ? String(unreadNewCount) : '';
+      scrollBottomBtn.classList.add('visible');
+    }
+
+    function jumpToBottomFromArrow() {
+      unreadNewCount = 0;
+      scrollBottomBadge.textContent = '';
+      scrollBottomBtn.classList.remove('visible');
+      iosLastScrollBottomGap = 0;
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
     function syncIOSViewportHeight() {
       if (!isIOSDevice) return;
       const vv = window.visualViewport;
       const h = vv ? vv.height : window.innerHeight;
+      const topOffset = vv ? Math.max(0, vv.offsetTop) : 0;
       document.documentElement.style.setProperty('--ios-vh', `${Math.round(h)}px`);
+      document.documentElement.style.setProperty('--ios-top', `${Math.round(topOffset)}px`);
+      if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+        try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; } catch (e) {}
+      }
       if (currentScreen === 'chat' && document.activeElement === msgInput) {
         const target = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - iosLastScrollBottomGap);
         chatContainer.scrollTop = target;
@@ -368,11 +415,18 @@
     if (isIOSDevice) {
       syncIOSViewportHeight();
       window.addEventListener('resize', syncIOSViewportHeight);
+      window.addEventListener('scroll', () => {
+        if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+          try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; } catch (e) {}
+        }
+      }, { passive: true });
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncIOSViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncIOSViewportHeight);
       }
       chatContainer.addEventListener('scroll', () => {
         iosLastScrollBottomGap = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - chatContainer.scrollTop);
+        updateScrollBottomArrow();
       }, { passive: true });
       msgInput.addEventListener('focus', () => {
         const keepGap = iosLastScrollBottomGap;
@@ -385,6 +439,8 @@
           }
         });
       });
+    } else {
+      chatContainer.addEventListener('scroll', updateScrollBottomArrow, { passive: true });
     }
 
     function getDeletedEndpoint() {
@@ -752,9 +808,14 @@
         lastRenderedSignature = null;
         iosNeedsInitialScroll = true;
         iosLastScrollBottomGap = 0;
+        hasInitializedMessageKeys = false;
+        knownMessageKeys.clear();
+        unreadNewCount = 0;
+        scrollBottomBtn.classList.remove('visible');
         syncIOSViewportHeight();
         startRealtimeSync();
       } else {
+        scrollBottomBtn.classList.remove('visible');
         closeImageViewer(true);
         stopVoiceRecording(true);
         stopRealtimeSync();
@@ -782,6 +843,11 @@
       chatContainer.classList.remove('bg-ayber', 'bg-brithney');
       lastRenderedSignature = null;
       messagesMap.clear();
+      pendingDeletePreserveScroll = null;
+      knownMessageKeys.clear();
+      hasInitializedMessageKeys = false;
+      unreadNewCount = 0;
+      scrollBottomBtn.classList.remove('visible');
       isScanning = false;
       startScanBtn.disabled = false;
       startScanBtn.textContent = 'Actualizar clima';
@@ -803,6 +869,11 @@
       chatContainer.classList.remove('bg-ayber', 'bg-brithney');
       lastRenderedSignature = null;
       messagesMap.clear();
+      pendingDeletePreserveScroll = null;
+      knownMessageKeys.clear();
+      hasInitializedMessageKeys = false;
+      unreadNewCount = 0;
+      scrollBottomBtn.classList.remove('visible');
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       stopRealtimeSync();
       setScreen('login', true);
@@ -1147,6 +1218,11 @@
       const ok = window.confirm('¿Borrar este mensaje para ambos?');
       if (!ok) return;
 
+      const preserve = {
+        scrollTop: chatContainer.scrollTop,
+        scrollHeight: chatContainer.scrollHeight
+      };
+
       if (getCleanDbUrl() && msg.firebaseKey) {
         const endpoint = `${getCleanDbUrl()}/rooms/${encodeURIComponent(ROOM_ID)}/messages/${encodeURIComponent(msg.firebaseKey)}.json`;
         try {
@@ -1154,6 +1230,7 @@
           if (!res.ok) throw new Error('delete error');
           await saveDeletedMessage(msg);
           messagesMap.delete(msg.firebaseKey);
+          pendingDeletePreserveScroll = preserve;
           renderMessages(Array.from(messagesMap.values()), true);
         } catch (err) {
           showSystemAlert('No se pudo borrar el mensaje.');
@@ -1164,6 +1241,7 @@
         await saveDeletedMessage(removed);
         const msgs = allMsgs.filter(item => String(item.id) !== String(msg.id));
         writeLocalMessages(msgs);
+        pendingDeletePreserveScroll = preserve;
         renderMessages(msgs, true);
       }
     }
@@ -1696,7 +1774,23 @@
 
       const prevScrollHeight = chatContainer.scrollHeight;
       const prevScrollTop = chatContainer.scrollTop;
-      const wasNearBottom = (prevScrollHeight - prevScrollTop - chatContainer.clientHeight) <= 120;
+      const gapFromBottom = prevScrollHeight - prevScrollTop - chatContainer.clientHeight;
+      const wasNearBottom = gapFromBottom <= 140;
+
+      const currentKeys = new Set(sorted.map(m => getMessageKey(m)));
+      let addedIncomingCount = 0;
+      let addedOwnMessage = false;
+      if (hasInitializedMessageKeys) {
+        sorted.forEach(m => {
+          const k = getMessageKey(m);
+          if (k && !knownMessageKeys.has(k)) {
+            if (m.sender === currentUser) addedOwnMessage = true;
+            else addedIncomingCount++;
+          }
+        });
+      }
+      knownMessageKeys = currentKeys;
+      hasInitializedMessageKeys = true;
 
       // Actualización incremental para no destruir <audio> que se está reproduciendo
       const existingRows = new Map();
@@ -1745,26 +1839,49 @@
         }
       });
 
+      if (pendingDeletePreserveScroll) {
+        const saved = pendingDeletePreserveScroll;
+        pendingDeletePreserveScroll = null;
+        requestAnimationFrame(() => {
+          const delta = chatContainer.scrollHeight - saved.scrollHeight;
+          chatContainer.scrollTop = Math.max(0, saved.scrollTop + delta);
+          iosLastScrollBottomGap = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - chatContainer.scrollTop);
+          updateScrollBottomArrow();
+        });
+        return;
+      }
+
       if (isIOSDevice) {
         if (iosNeedsInitialScroll && sorted.length > 0) {
           iosNeedsInitialScroll = false;
           requestAnimationFrame(() => {
             chatContainer.scrollTop = chatContainer.scrollHeight;
             iosLastScrollBottomGap = 0;
+            updateScrollBottomArrow();
           });
-        } else if (wasNearBottom) {
+        } else if (wasNearBottom || addedOwnMessage) {
+          unreadNewCount = 0;
           requestAnimationFrame(() => {
             chatContainer.scrollTop = chatContainer.scrollHeight;
             iosLastScrollBottomGap = 0;
+            updateScrollBottomArrow();
           });
         } else {
+          if (addedIncomingCount > 0) unreadNewCount += addedIncomingCount;
           const delta = chatContainer.scrollHeight - prevScrollHeight;
           if (delta > 0) {
             chatContainer.scrollTop = prevScrollTop + delta;
           }
+          updateScrollBottomArrow();
         }
       } else {
-        chatContainer.scrollTop = chatContainer.scrollHeight;
+        if (wasNearBottom || addedOwnMessage) {
+          unreadNewCount = 0;
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+        } else if (addedIncomingCount > 0) {
+          unreadNewCount += addedIncomingCount;
+        }
+        updateScrollBottomArrow();
       }
     }
 
