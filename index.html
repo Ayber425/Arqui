@@ -156,7 +156,7 @@
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
           </svg>
         </button>
-        <div><h2 style="color:#f3f4f6">PERRO</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
+        <div><h2 style="color:#f3f4f6">Clima</h2><span style="font-size:12px;color:#8b949e">Aucayacu, Huánuco</span></div>
       </div>
       <div class="scanner-pill" id="scanner-badge">Actualizado</div>
     </div>
@@ -414,6 +414,13 @@
       }
     }
 
+    function isStrictAudioMimeCompatible(mime) {
+      const clean = String(mime || '').toLowerCase().trim();
+      if (!clean) return true;
+      if (clean.includes('opus')) return false;
+      return true;
+    }
+
     function createAudioElement(item) {
       const src = item.audioUrl || item.audioData || '';
       if (!src) return null;
@@ -421,7 +428,7 @@
       audio.className = 'msg-audio';
       audio.controls = true;
       audio.preload = 'metadata';
-      if (item.audioMime && item.audioUrl) {
+      if (item.audioUrl && item.audioMime && isStrictAudioMimeCompatible(item.audioMime)) {
         const source = document.createElement('source');
         source.src = src;
         source.type = item.audioMime;
@@ -1145,8 +1152,9 @@
         return '';
       }
       const candidates = [
-        'audio/mp4',
+        'audio/mp4;codecs=mp4a.40.2',
         'audio/aac',
+        'audio/mp4',
         'audio/webm;codecs=opus',
         'audio/webm'
       ];
@@ -1568,8 +1576,9 @@
           : '';
 
         const audioSrc = m.audioUrl || m.audioData || '';
+        const useStrictSource = Boolean(m.audioUrl && m.audioMime && isStrictAudioMimeCompatible(m.audioMime));
         const audioHtml = audioSrc
-          ? (m.audioUrl && m.audioMime
+          ? (useStrictSource
               ? `<audio class="msg-audio" controls preload="metadata"><source src="${escapeHtml(audioSrc)}" type="${escapeHtml(m.audioMime)}"></audio><div class="msg-audio-error" style="display:none">No se pudo reproducir este audio en este dispositivo.</div>`
               : `<audio class="msg-audio" controls preload="metadata" src="${escapeHtml(audioSrc)}"></audio><div class="msg-audio-error" style="display:none">No se pudo reproducir este audio en este dispositivo.</div>`)
           : '';
