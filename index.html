@@ -26,6 +26,10 @@
     /* Pantalla blanca inicial de agradecimientos (fácil de retirar) */
     #welcome-credits-screen { position: fixed; inset: 0; background: #ffffff; color: #16181d; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px); z-index: 2000; text-align: center; }
     .welcome-card { width: 100%; max-width: 390px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .welcome-toggle-btn { padding: 14px 26px; border-radius: 999px; border: 1px solid #d1d5db; background: #111827; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(17, 24, 39, 0.16); transition: transform 0.14s ease, background 0.15s ease; }
+    .welcome-toggle-btn:active { transform: scale(0.97); background: #1f2937; }
+    .welcome-content { display: none; width: 100%; flex-direction: column; align-items: center; gap: 16px; }
+    .welcome-content.open { display: flex; }
     .welcome-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: #f3f4f6; color: #374151; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
     .welcome-title { font-size: 26px; font-weight: 700; color: #111827; line-height: 1.2; }
     .welcome-message { font-size: 15px; line-height: 1.65; color: #374151; max-width: 350px; }
@@ -168,16 +172,19 @@
   </style>
 </head>
 <body>
-  <div id="welcome-credits-screen" role="dialog" aria-modal="true" aria-label="Agradecimientos al creador" onclick="startWelcomeMelody()">
+  <div id="welcome-credits-screen" role="dialog" aria-modal="true" aria-label="Agradecimientos al creador">
     <div class="welcome-card">
-      <div class="welcome-badge">✦ Reconocimiento especial</div>
-      <h1 class="welcome-title">Gracias y felicitaciones al creador</h1>
-      <p class="welcome-message">
-        Esta aplicación nace del cuidado, la paciencia y la dedicación de su creador. Cada detalle refleja el cariño puesto en construir un espacio único, cercano y memorable. ¡Muchas felicidades por este proyecto!
-      </p>
-      <div class="welcome-divider"></div>
-      <div class="welcome-contact-label">Para consultas, comentarios o contacto directo (toca el correo):</div>
-      <a class="welcome-email" href="mailto:ayberpisco@gmail.com" onclick="event.stopPropagation()">✉️ ayberpisco@gmail.com ↗</a>
+      <button type="button" class="welcome-toggle-btn" id="welcome-show-btn" onclick="revealWelcomeContent()">Ver texto</button>
+      <div class="welcome-content" id="welcome-content">
+        <div class="welcome-badge">✦ Reconocimiento especial</div>
+        <h1 class="welcome-title">Gracias y felicitaciones al creador</h1>
+        <p class="welcome-message">
+          Esta aplicación nace del cuidado, la paciencia y la dedicación de su creador. Cada detalle refleja el cariño puesto en construir un espacio único, cercano y memorable. ¡Muchas felicidades por este proyecto!
+        </p>
+        <div class="welcome-divider"></div>
+        <div class="welcome-contact-label">Para consultas, comentarios o contacto directo (toca el correo):</div>
+        <a class="welcome-email" href="mailto:ayberpisco@gmail.com" onclick="event.stopPropagation()">✉️ ayberpisco@gmail.com ↗</a>
+      </div>
     </div>
   </div>
 
@@ -348,6 +355,14 @@
           welcomeAudio.currentTime = 0;
         } catch (e) {}
       }
+    }
+
+    function revealWelcomeContent() {
+      const content = document.getElementById('welcome-content');
+      const btn = document.getElementById('welcome-show-btn');
+      if (content) content.classList.add('open');
+      if (btn) btn.style.display = 'none';
+      startWelcomeMelody();
     }
 
     // ================= CONFIGURACIÓN FIREBASE + SUPABASE STORAGE =================
