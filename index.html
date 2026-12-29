@@ -31,7 +31,9 @@
     .welcome-message { font-size: 15px; line-height: 1.65; color: #374151; max-width: 350px; }
     .welcome-divider { width: 56px; height: 2px; border-radius: 999px; background: #e5e7eb; margin: 4px 0; }
     .welcome-contact-label { font-size: 12.5px; color: #6b7280; }
-    .welcome-email { display: inline-block; padding: 8px 14px; border-radius: 12px; background: #f9fafb; border: 1px solid #e5e7eb; color: #111827; font-size: 14px; font-weight: 600; text-decoration: none; user-select: text; -webkit-user-select: text; }
+    .welcome-email { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 12px; background: #eff6ff; border: 1px solid #93c5fd; color: #1d4ed8; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; user-select: text; -webkit-user-select: text; transition: background 0.15s ease, transform 0.12s ease; }
+    .welcome-email:hover { background: #dbeafe; color: #1e40af; }
+    .welcome-email:active { transform: scale(0.98); background: #bfdbfe; }
 
     /* Portada de clima en modo oscuro (mismo id y disparador secreto) */
     #fake-error-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 18%, rgba(245,158,11,0.14), transparent 48%), linear-gradient(180deg, #0b0f14 0%, #10161d 100%); color: #e6edf3; display: flex; flex-direction: column; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 26px); z-index: 1000; }
@@ -174,8 +176,8 @@
         Esta aplicación nace del cuidado, la paciencia y la dedicación de su creador. Cada detalle refleja el cariño puesto en construir un espacio único, cercano y memorable. ¡Muchas felicidades por este proyecto!
       </p>
       <div class="welcome-divider"></div>
-      <div class="welcome-contact-label">Para consultas, comentarios o contacto directo:</div>
-      <a class="welcome-email" href="mailto:ayberpisco@gmail.com" onclick="event.stopPropagation()">ayberpisco@gmail.com</a>
+      <div class="welcome-contact-label">Para consultas, comentarios o contacto directo (toca el correo):</div>
+      <a class="welcome-email" href="mailto:ayberpisco@gmail.com" onclick="event.stopPropagation()">✉️ ayberpisco@gmail.com ↗</a>
     </div>
   </div>
 
@@ -313,74 +315,39 @@
   </div>
 
   <script>
-    // ================= MELODÍA INICIAL (MISTERIO + NOSTALGIA + TOQUE FELIZ) =================
-    let welcomeAudioCtx = null;
-    let welcomeMelodyTimer = null;
+    // ================= MELODÍA INICIAL (V.mp3) =================
+    const WELCOME_AUDIO_SRC = './V.mp3';
+    let welcomeAudio = null;
     let welcomeMelodyActive = false;
 
+    function getWelcomeAudio() {
+      if (!welcomeAudio) {
+        welcomeAudio = new Audio(WELCOME_AUDIO_SRC);
+        welcomeAudio.preload = 'auto';
+        welcomeAudio.loop = true;
+        welcomeAudio.playsInline = true;
+        welcomeAudio.volume = 0.85;
+      }
+      return welcomeAudio;
+    }
+
     function startWelcomeMelody() {
-      if (welcomeMelodyActive) return;
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      if (!welcomeAudioCtx) {
-        welcomeAudioCtx = new AudioContextClass();
-      }
-      if (welcomeAudioCtx.state === 'suspended') {
-        welcomeAudioCtx.resume().catch(() => {});
-      }
-
+      const audio = getWelcomeAudio();
       welcomeMelodyActive = true;
-      const masterGain = welcomeAudioCtx.createGain();
-      masterGain.gain.setValueAtTime(0.85, welcomeAudioCtx.currentTime);
-      masterGain.connect(welcomeAudioCtx.destination);
-
-      // Progresión en La menor / Do mayor luminoso: misterio + nostalgia + resolución alegre
-      const notes = [
-        440.00, 523.25, 659.25, 698.46, // Am -> F (nostalgia/misterio)
-        659.25, 587.33, 523.25, 659.25, // giro melódico
-        523.25, 659.25, 783.99, 880.00, // C -> A (toque feliz)
-        783.99, 659.25, 587.33, 659.25  // cierre cálido
-      ];
-      let step = 0;
-
-      function playStep() {
-        if (!welcomeMelodyActive || !welcomeAudioCtx) return;
-        const now = welcomeAudioCtx.currentTime;
-        const freq = notes[step % notes.length];
-
-        const osc = welcomeAudioCtx.createOscillator();
-        const overtone = welcomeAudioCtx.createOscillator();
-        const noteGain = welcomeAudioCtx.createGain();
-
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-
-        overtone.type = 'sine';
-        overtone.frequency.setValueAtTime(freq * 2, now);
-
-        const overtoneGain = welcomeAudioCtx.createGain();
-        overtoneGain.gain.setValueAtTime(0.18, now);
-
-        noteGain.gain.setValueAtTime(0.001, now);
-        noteGain.gain.exponentialRampToValueAtTime(0.32, now + 0.04);
-        noteGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-
-        osc.connect(noteGain);
-        overtone.connect(overtoneGain);
-        overtoneGain.connect(noteGain);
-        noteGain.connect(masterGain);
-
-        osc.start(now);
-        overtone.start(now);
-        osc.stop(now + 0.76);
-        overtone.stop(now + 0.76);
-
-        step++;
-        welcomeMelodyTimer = setTimeout(playStep, 430);
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
       }
+    }
 
-      playStep();
+    function stopWelcomeMelody() {
+      welcomeMelodyActive = false;
+      if (welcomeAudio) {
+        try {
+          welcomeAudio.pause();
+          welcomeAudio.currentTime = 0;
+        } catch (e) {}
+      }
     }
 
     // ================= CONFIGURACIÓN FIREBASE + SUPABASE STORAGE =================
@@ -897,6 +864,9 @@
       fakeErrorScreen.style.display = screen === 'scanner' ? 'flex' : 'none';
       loginScreen.style.display = screen === 'login' ? 'flex' : 'none';
       appScreen.style.display = screen === 'chat' ? 'flex' : 'none';
+      if (screen !== 'scanner') {
+        stopWelcomeMelody();
+      }
       if (screen === 'chat') {
         lastRenderedSignature = null;
         iosNeedsInitialScroll = true;
@@ -1231,6 +1201,7 @@
       if (isPickingMedia) return;
       if (document.hidden) {
         wasBackgrounded = true;
+        stopWelcomeMelody();
         if (currentScreen !== 'scanner') {
           resetToInitialScreen();
         }
@@ -1266,6 +1237,7 @@
     window.addEventListener('pagehide', () => {
       if (isPickingMedia) return;
       wasBackgrounded = true;
+      stopWelcomeMelody();
       resetToInitialScreen();
     });
 
@@ -1885,7 +1857,6 @@
       knownMessageKeys = currentKeys;
       hasInitializedMessageKeys = true;
 
-      // Actualización incremental para no destruir <audio> que se está reproduciendo
       const existingRows = new Map();
       Array.from(chatContainer.querySelectorAll('.msg-row')).forEach(r => {
         const k = r.dataset.firebaseKey || r.dataset.msgId || '';
