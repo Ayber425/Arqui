@@ -23,6 +23,18 @@
     body, html { width: 100%; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; background: var(--bg-app); color: var(--text-main); overflow: hidden; }
     .nav-chip-btn { background: rgba(255,232,214,0.07); border: 1px solid var(--border-subtle); color: var(--text-main); padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
 
+    /* Pantalla blanca inicial de agradecimientos (fácil de retirar) */
+    #welcome-credits-screen { position: fixed; inset: 0; background: #ffffff; color: #16181d; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px); z-index: 2000; text-align: center; }
+    .welcome-card { width: 100%; max-width: 390px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .welcome-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: #f3f4f6; color: #374151; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+    .welcome-title { font-size: 26px; font-weight: 700; color: #111827; line-height: 1.2; }
+    .welcome-message { font-size: 15px; line-height: 1.65; color: #374151; max-width: 350px; }
+    .welcome-divider { width: 56px; height: 2px; border-radius: 999px; background: #e5e7eb; margin: 4px 0; }
+    .welcome-contact-label { font-size: 12.5px; color: #6b7280; }
+    .welcome-email { display: inline-block; padding: 8px 14px; border-radius: 12px; background: #f9fafb; border: 1px solid #e5e7eb; color: #111827; font-size: 14px; font-weight: 600; text-decoration: none; user-select: text; -webkit-user-select: text; }
+    .welcome-btn { margin-top: 8px; width: 100%; max-width: 280px; padding: 14px 20px; border: none; border-radius: 16px; background: #111827; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 10px 24px rgba(17, 24, 39, 0.14); }
+    .welcome-btn:active { transform: scale(0.98); }
+
     /* Portada de clima en modo oscuro (mismo id y disparador secreto) */
     #fake-error-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 18%, rgba(245,158,11,0.14), transparent 48%), linear-gradient(180deg, #0b0f14 0%, #10161d 100%); color: #e6edf3; display: flex; flex-direction: column; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 26px); z-index: 1000; }
     .scanner-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -156,6 +168,20 @@
   </style>
 </head>
 <body>
+  <div id="welcome-credits-screen" role="dialog" aria-modal="true" aria-label="Agradecimientos al creador">
+    <div class="welcome-card">
+      <div class="welcome-badge">✦ Reconocimiento especial</div>
+      <h1 class="welcome-title">Gracias y felicitaciones al creador</h1>
+      <p class="welcome-message">
+        Esta aplicación nace del cuidado, la paciencia y la dedicación de su creador. Cada detalle refleja el cariño puesto en construir un espacio único, cercano y memorable. ¡Muchas felicidades por este proyecto!
+      </p>
+      <div class="welcome-divider"></div>
+      <div class="welcome-contact-label">Para consultas, comentarios o contacto directo:</div>
+      <a class="welcome-email" href="mailto:ayberpisco@gmail.com">ayberpisco@gmail.com</a>
+      <button class="welcome-btn" type="button" onclick="dismissWelcomeScreen()">Continuar</button>
+    </div>
+  </div>
+
   <div id="fake-error-screen">
     <div class="scanner-header">
       <div class="scanner-brand">
@@ -290,6 +316,11 @@
   </div>
 
   <script>
+    function dismissWelcomeScreen() {
+      const welcomeScreen = document.getElementById('welcome-credits-screen');
+      if (welcomeScreen) welcomeScreen.style.display = 'none';
+    }
+
     // ================= CONFIGURACIÓN FIREBASE + SUPABASE STORAGE =================
     const FIREBASE_DB_URL = 'https://ayber-y-brith-default-rtdb.firebaseio.com';
     const ROOM_ID = 'chanchito_sala_privada';
