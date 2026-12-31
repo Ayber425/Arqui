@@ -70,8 +70,8 @@
     #chat-container.bg-ayber { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./ayb.png'); }
     #chat-container.bg-brithney { background-image: linear-gradient(rgba(14, 11, 9, 0.55), rgba(14, 11, 9, 0.55)), url('./bri.png'); }
 
-    /* Flecha flotante tipo WhatsApp para bajar a mensajes nuevos */
-    .scroll-bottom-btn { position: absolute; right: 14px; bottom: 82px; z-index: 40; display: none; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); }
+    /* Flecha flotante tipo WhatsApp para bajar a mensajes nuevos (reubicada para no tapar la X de reply-bar) */
+    .scroll-bottom-btn { position: absolute; right: 14px; bottom: var(--arrow-bottom, 132px); z-index: 40; display: none; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); transition: bottom 0.16s ease; }
     .scroll-bottom-btn.visible { display: inline-flex; }
     .scroll-bottom-badge { background: var(--accent-warm); color: #1a120e; border-radius: 999px; padding: 1px 6px; font-size: 11px; font-weight: 800; }
     .scroll-bottom-badge:empty { display: none; }
@@ -107,16 +107,16 @@
     .msg-delete-btn:active { opacity: 1; }
 
     /* Barra de cita activa encima del input */
-    .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-warm); flex-shrink: 0; }
+    .reply-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-warm); flex-shrink: 0; position: relative; z-index: 30; }
     .reply-bar.open { display: flex; }
     .reply-bar-content { flex: 1; min-width: 0; }
     .reply-bar-author { font-size: 12px; font-weight: 700; color: var(--accent-warm); }
     .reply-bar-text { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .reply-bar-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); display: none; }
     .reply-bar-thumb.visible { display: block; }
-    .reply-bar-close { background: transparent; border: none; color: var(--text-secondary); font-size: 18px; width: 28px; height: 28px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .reply-bar-close { background: transparent; border: none; color: var(--text-secondary); font-size: 18px; width: 32px; height: 32px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
-    .chat-input-bar { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .chat-input-bar { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px; background: var(--bg-glass); border-top: 1px solid var(--border-subtle); flex-shrink: 0; z-index: 30; }
     body.ios-device .chat-input-bar { padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
     .media-btn { width: 40px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-main); font-size: 20px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .media-btn.recording { background: #8f2424; border-color: #ff7b7b; color: #ffffff; }
@@ -373,11 +373,21 @@
 
     const localMsgsKey = () => `chanchito_msgs_${currentUser || 'guest'}`;
 
+    function positionScrollBottomArrow() {
+      const formEl = document.getElementById('chat-form');
+      const formH = formEl ? formEl.getBoundingClientRect().height : 64;
+      const replyH = (replyBar && replyBar.classList.contains('open')) ? replyBar.getBoundingClientRect().height : 0;
+      const extraLift = 38;
+      const bottomPx = Math.round(formH + replyH + extraLift);
+      scrollBottomBtn.style.setProperty('--arrow-bottom', `${bottomPx}px`);
+    }
+
     function updateScrollBottomArrow() {
       if (currentScreen !== 'chat') {
         scrollBottomBtn.classList.remove('visible');
         return;
       }
+      positionScrollBottomArrow();
       const gap = chatContainer.scrollHeight - chatContainer.clientHeight - chatContainer.scrollTop;
       const isFarUp = gap > 140;
       if (!isFarUp) {
@@ -408,6 +418,7 @@
       if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
         try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; } catch (e) {}
       }
+      positionScrollBottomArrow();
       if (currentScreen === 'chat' && document.activeElement === msgInput) {
         const target = Math.max(0, chatContainer.scrollHeight - chatContainer.clientHeight - iosLastScrollBottomGap);
         chatContainer.scrollTop = target;
@@ -443,6 +454,7 @@
       });
     } else {
       chatContainer.addEventListener('scroll', updateScrollBottomArrow, { passive: true });
+      window.addEventListener('resize', positionScrollBottomArrow);
     }
 
     function getDeletedEndpoint() {
@@ -841,6 +853,7 @@
     function autoResizeInput() {
       msgInput.style.height = 'auto';
       msgInput.style.height = Math.min(msgInput.scrollHeight, 132) + 'px';
+      positionScrollBottomArrow();
     }
     msgInput.addEventListener('input', autoResizeInput);
 
@@ -865,6 +878,7 @@
         replyBarThumb.classList.remove('visible');
       }
       replyBar.classList.add('open');
+      positionScrollBottomArrow();
       msgInput.focus();
     }
 
@@ -875,6 +889,7 @@
       replyBarText.textContent = '';
       replyBarThumb.src = '';
       replyBarThumb.classList.remove('visible');
+      positionScrollBottomArrow();
     }
 
     function jumpToQuotedMessage(quote) {
@@ -941,6 +956,7 @@
         unreadNewCount = 0;
         scrollBottomBtn.classList.remove('visible');
         syncIOSViewportHeight();
+        positionScrollBottomArrow();
         startRealtimeSync();
       } else {
         scrollBottomBtn.classList.remove('visible');
@@ -1665,14 +1681,6 @@
       if (!currentUser || currentScreen !== 'chat') return;
       try {
         const msgs = getCleanDbUrl() ? await cloudGetMessages() : readLocalMessages();
-        const trashed = await fetchDeletedMessages();
-        if (trashed.length && !isRestoringTrash) {
-          const missingFromChat = trashed.some(t => !isDuplicateMessage(msgs, t));
-          if (missingFromChat) {
-            await restoreTrashIntoChat(true);
-            return;
-          }
-        }
         renderMessages(msgs);
         if (getCleanDbUrl() && chatSubtitle.textContent === 'conectando en vivo...') {
           chatSubtitle.textContent = 'en vivo (texto + fotos + voz)';
